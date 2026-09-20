@@ -1,13 +1,14 @@
 {
   "projects": [
     {
-      "id": "medicus",
+      "id": "stepwise",
       "featured": true,
-      "tag": "Featured · Smart India Hackathon",
-      "name": "MEDICUS",
-      "description": "A mobile app to manage doctor appointments and related documents — schedule visits, and track & share patient data during appointments. Built during the Smart India Hackathon.",
-      "stack": ["Flutter", "Mobile", "Local DB", "Healthcare"],
-      "icon": "medkit",
+      "tag": "DSA Visualization",
+      "name": "Stepwise",
+      "description": "A webapp to visualize different DataStructure and algorithm",
+      "stack": ["React", "Docker", "DSA"],
+      "link": "https://algos.kushbhardwaj.me/",
+      "icon": "tower",
       "accent": "p1"
     },
     {

@@ -70,6 +70,7 @@ export interface ProjectItem {
   stack: string[];
   icon: ProjectIconKey;
   accent: AccentKey;
+  link: string
 }
 
 export interface ProjectsData {

@@ -6,6 +6,17 @@ export function Projects() {
   const featured = projects.projects.filter((p) => p.featured);
   const rest = projects.projects.filter((p) => !p.featured);
 
+  const handleProjectClick = (projectId: string) => {
+      const projectItems = projects.projects.filter(p => p.id === projectId);
+      if(!projectItems.length) {
+        return;
+      }
+      const project = projectItems[0];
+      if(project.link) {
+        window.open(project.link, "_blank", "noopener,noreferrer");
+      }
+  }
+
   return (
     <section className="py-[66px] relative" id="projects">
       <SectionHeading number="04" title="Projects" />
@@ -16,6 +27,7 @@ export function Projects() {
             <div
               key={project.id}
               className="pixel-panel p-[22px] relative overflow-hidden transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[8px_8px_0_var(--p2)] col-span-full grid grid-cols-1 min-[821px]:grid-cols-2 gap-[22px] items-center"
+              onClick={() => handleProjectClick(project.id)}
             >
               <div>
                 <div className="pix text-[8px] text-p1 uppercase font-bold">{project.tag}</div>
