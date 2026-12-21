@@ -104,7 +104,7 @@ uniform float uUnderwater; // 1 when the camera is below the actual wave surface
 uniform sampler2D uRefrColor;
 uniform sampler2D uRefrDepth;
 uniform float uRefract;   // 0 disables (e.g. while underwater)
-uniform vec2 uResolution;
+uniform vec2 uResolution; // drawing-buffer size in pixels (gl_FragCoord space)
 uniform float uNear;
 uniform float uFar;
 uniform vec3 uAbsorb;     // per-channel absorption per metre of water
@@ -291,13 +291,14 @@ export class OceanSurface {
   }
 
   /** Scene colour and depth rendered without the water, for refraction (null disables it). */
-  setRefraction(target: THREE.WebGLRenderTarget | null, camera: THREE.PerspectiveCamera): void {
+  setRefraction(target: THREE.WebGLRenderTarget | null, camera: THREE.PerspectiveCamera, drawingBuffer: THREE.Vector2): void {
     const u = this.material.uniforms;
     u.uRefract.value = target ? 1 : 0;
     if (!target) return;
     u.uRefrColor.value = target.texture;
     u.uRefrDepth.value = target.depthTexture;
-    u.uResolution.value.set(target.width, target.height);
+    // the target may be smaller than the screen; screen UVs come from the full drawing buffer
+    u.uResolution.value.copy(drawingBuffer);
     u.uNear.value = camera.near;
     u.uFar.value = camera.far;
   }

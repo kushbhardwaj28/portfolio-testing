@@ -51,6 +51,7 @@ export class SeaScene {
   private backdrop: THREE.Mesh;
   private waterBody: THREE.Mesh;
   private refraction: THREE.WebGLRenderTarget;
+  private bufferSize = new THREE.Vector2();
   private aboveOnly: THREE.Object3D[];
   private boat: ReturnType<typeof createBoat>;
   private tackle: ReturnType<typeof createTackle>;
@@ -247,9 +248,9 @@ export class SeaScene {
       this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null);
       surface.visible = true;
-      this.ocean.surface.setRefraction(this.refraction, this.camera);
+      this.ocean.surface.setRefraction(this.refraction, this.camera, this.renderer.getDrawingBufferSize(this.bufferSize));
     } else {
-      this.ocean.surface.setRefraction(null, this.camera);
+      this.ocean.surface.setRefraction(null, this.camera, this.bufferSize);
     }
     this.renderer.render(this.scene, this.camera);
   }
