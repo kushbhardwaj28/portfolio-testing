@@ -1,9 +1,9 @@
 import type { Portfolio } from '../../data/types';
 import { Panel } from '../Panel';
 
-export function About({ data, depth }: { data: Portfolio['about']; depth: number }) {
+export function About({ data }: { data: Portfolio['about'] }) {
   return (
-    <Panel id="about" label={data.label} title={data.title} depth={depth}>
+    <Panel id="about" label={data.label} title={data.title}>
       {data.paragraphs.map((p, i) => (
         <p key={i}>{p.lead && <b>{p.lead} </b>}{p.text}</p>
       ))}

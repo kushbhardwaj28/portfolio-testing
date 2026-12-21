@@ -116,7 +116,7 @@ export function DepthMeter({ layout }: Props) {
           aria-current={i === active ? 'location' : undefined}
         >
           <span className="dot" />
-          <span className="lbl"><b>{s.label}</b><i>{s.depth.toFixed(0)} m</i></span>
+          <span className="lbl"><b>{s.label}</b></span>
         </button>
       ))}
       <div

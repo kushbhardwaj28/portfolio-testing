@@ -1,9 +1,9 @@
 import type { Portfolio } from '../../data/types';
 import { Panel, Tags } from '../Panel';
 
-export function Projects({ data, depth }: { data: Portfolio['projects']; depth: number }) {
+export function Projects({ data }: { data: Portfolio['projects'] }) {
   return (
-    <Panel id="projects" label={data.label} title={data.title} depth={depth} tall>
+    <Panel id="projects" label={data.label} title={data.title} tall>
       <div className="projects">
         {data.items.map((p) => (
           <article key={p.name} className={`proj${p.featured ? ' feat' : ''}`}>

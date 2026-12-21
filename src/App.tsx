@@ -24,7 +24,6 @@ export function App() {
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
   const onLineAnchor = useCallback((x: number, y: number) => setAnchor({ x, y }), []);
   const layout = useSectionStops(STOPS);
-  const depth = (id: string) => layout.stops.find((s) => s.id === id)?.depth ?? 0;
 
   return (
     <>
@@ -34,11 +33,11 @@ export function App() {
         <section className="hero" id="home" aria-label="Introduction">
           <Intro profile={portfolio.profile} anchor={anchor} />
         </section>
-        <About data={portfolio.about} depth={depth('about')} />
-        <Career data={portfolio.career} depth={depth('career')} />
-        <Skills data={portfolio.skills} depth={depth('skills')} />
-        <Projects data={portfolio.projects} depth={depth('projects')} />
-        <Contact data={portfolio.contact} name={portfolio.profile.name} depth={depth('contact')} />
+        <About data={portfolio.about} />
+        <Career data={portfolio.career} />
+        <Skills data={portfolio.skills} />
+        <Projects data={portfolio.projects} />
+        <Contact data={portfolio.contact} name={portfolio.profile.name} />
       </main>
     </>
   );

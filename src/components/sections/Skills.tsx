@@ -1,9 +1,9 @@
 import type { Portfolio } from '../../data/types';
 import { Panel, Tags } from '../Panel';
 
-export function Skills({ data, depth }: { data: Portfolio['skills']; depth: number }) {
+export function Skills({ data }: { data: Portfolio['skills'] }) {
   return (
-    <Panel id="skills" label={data.label} title={data.title} depth={depth}>
+    <Panel id="skills" label={data.label} title={data.title}>
       <div className="stats">
         {data.levels.map((s) => (
           <div key={s.name} className="stat">

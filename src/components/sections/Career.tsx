@@ -3,11 +3,11 @@ import type { Portfolio } from '../../data/types';
 import { durationLabel, monthLabel, monthsIn } from '../../lib/career';
 import { Panel, Tags } from '../Panel';
 
-export function Career({ data, depth }: { data: Portfolio['career']; depth: number }) {
+export function Career({ data }: { data: Portfolio['career'] }) {
   const months = data.jobs.map(monthsIn);
   const total = months.reduce((a, b) => a + b, 0);
   return (
-    <Panel id="career" label={data.label} title={data.title} depth={depth} tall>
+    <Panel id="career" label={data.label} title={data.title} tall>
       <div className="jobs">
         {data.jobs.map((job, i) => (
           <article key={`${job.company}-${job.start}`} className="job" style={{ '--acc': job.accent } as CSSProperties}>

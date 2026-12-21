@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Portfolio } from '../../data/types';
 import { Panel } from '../Panel';
 
-export function Contact({ data, name, depth }: { data: Portfolio['contact']; name: string; depth: number }) {
+export function Contact({ data, name }: { data: Portfolio['contact']; name: string }) {
   const [copyLabel, setCopyLabel] = useState('Copy');
   const addrRef = useRef<HTMLElement>(null);
   const timer = useRef<number>(undefined);
@@ -29,7 +29,7 @@ export function Contact({ data, name, depth }: { data: Portfolio['contact']; nam
   };
 
   return (
-    <Panel id="contact" label={data.label} title={data.title} depth={depth} className="contact">
+    <Panel id="contact" label={data.label} title={data.title} className="contact">
       <p>{data.blurb}</p>
       <div className="mail">
         <code ref={addrRef}>{data.email}</code>
