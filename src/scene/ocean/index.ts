@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { applyCaustics, causticsUniforms, type CausticsUniforms } from './caustics';
+import { HullInteraction, type HullState } from './HullInteraction';
 import { OceanSimulation } from './OceanSimulation';
 import { OceanSurface } from './OceanSurface';
 import { DEFAULT_OCEAN, type OceanSettings } from './settings';
@@ -17,6 +18,7 @@ export class Ocean {
   /** Direction toward the sun, used for glints, subsurface glow and caustic offset. */
   readonly sun = new THREE.Vector3(-0.25, 0.32, -1).normalize();
   private sim: OceanSimulation;
+  private hull: HullInteraction;
   private settings: OceanSettings;
 
   constructor(renderer: THREE.WebGLRenderer, settings: OceanSettings = DEFAULT_OCEAN) {
@@ -31,6 +33,8 @@ export class Ocean {
       surfaceFoam: settings.foam.surface,
       sun: this.sun,
     });
+    this.hull = new HullInteraction(renderer, this.sim.outputs, sizes, settings.resolution);
+    this.surface.setInteraction(this.hull.state, this.hull.center, this.hull.size);
     this.caustics = causticsUniforms(this.sim.outputs, sizes, settings.resolution, this.sun);
   }
 
@@ -73,13 +77,15 @@ export class Ocean {
     return this.displacement(sx, sz, t)[1];
   }
 
-  update(t: number, dt: number, camera: THREE.Camera, boat: { x: number; z: number; yaw: number }, bobber: { x: number; z: number }): void {
+  update(t: number, dt: number, camera: THREE.Camera, boat: HullState, bobber: { x: number; z: number; y: number }): void {
     this.sim.update(t, dt);
-    this.surface.update(t, camera, boat, bobber, this.settings.foam.surface);
+    this.hull.update(dt, boat, bobber);
+    this.surface.update(t, camera, boat, this.settings.foam.surface);
   }
 
   dispose(): void {
     this.sim.dispose();
+    this.hull.dispose();
     this.surface.dispose();
   }
 }

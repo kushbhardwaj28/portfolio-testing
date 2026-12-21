@@ -5,6 +5,8 @@ export interface Tackle {
   objects: THREE.Object3D[];
   /** Line runs from the rod tip straight down to the hook; the bobber rides the surface under the tip. */
   update(tip: THREE.Vector3, hookY: number, t: number, heightAt: HeightFn): void;
+  /** Current height of the bobber's centre. */
+  bobberY(): number;
 }
 
 export function createTackle(): Tackle {
@@ -28,6 +30,7 @@ export function createTackle(): Tackle {
 
   return {
     objects: [line, bobber, hook],
+    bobberY: () => bobber.position.y,
     update(tip, hookY, t, heightAt) {
       const sway = Math.sin(t * 0.7) * 0.06;
       hook.position.set(tip.x + sway, hookY, tip.z);

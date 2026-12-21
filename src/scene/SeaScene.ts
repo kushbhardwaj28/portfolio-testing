@@ -8,8 +8,6 @@ import { Ocean } from './ocean';
 import { createTackle } from './tackle';
 
 export interface SeaSceneOptions {
-  /** Overlay faded in while the camera crosses the surface (a blurry, wet-lens moment). */
-  surfaceFx?: HTMLElement | null;
   /** Screen position (CSS px) where the fishing line meets the water in the opening shot. */
   onLineAnchor?: (x: number, y: number) => void;
   reduceMotion?: boolean;
@@ -183,7 +181,10 @@ export class SeaScene {
     this.boat.update(t, dt, reduce, heightAt);
     const tip = this.boat.rodTip(this.tip);
     this.tackle.update(tip, hookY(camY, dive), t, heightAt);
-    this.ocean.update(t, dt, this.camera, { x: this.boat.group.position.x, z: this.boat.group.position.z, yaw: this.boat.group.rotation.y }, tip);
+    const b = this.boat.group;
+    this.ocean.update(t, dt, this.camera,
+      { x: b.position.x, z: b.position.z, y: b.position.y, yaw: b.rotation.y, pitch: b.rotation.z, roll: b.rotation.x },
+      { x: tip.x, z: tip.z, y: this.tackle.bobberY() });
     this.life.update(t);
 
     for (const o of this.aboveOnly) o.visible = !underwater;
@@ -211,7 +212,6 @@ export class SeaScene {
       const mat = r.material as THREE.MeshBasicMaterial;
       mat.opacity = underwater ? r.userData.base * (0.65 + 0.35 * Math.sin(t * 0.5 + r.userData.phase)) * Math.max(0, 1 - dive * 1.7) : 0;
     }
-    if (this.opts.surfaceFx) this.opts.surfaceFx.style.opacity = String(Math.max(0, 1 - Math.abs(camY) / 1.4) * 0.9);
 
     this.renderer.render(this.scene, this.camera);
   }

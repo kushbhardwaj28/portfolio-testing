@@ -55,6 +55,12 @@ uniform float uN;
 uniform vec3 uFadeNear;
 uniform vec3 uFadeFar;
 vec2 tileUv(vec2 xz, float L) { return xz / L + 0.5 / uN; }
+// local water simulation around the boat (ripples + foam), see HullInteraction.ts
+uniform sampler2D uInter;
+uniform vec2 uInterCenter;
+uniform float uInterSize;
+vec2 interUv(vec2 xz) { return (xz - uInterCenter) / uInterSize + 0.5; }
+float interMask(vec2 uv) { vec2 e = abs(uv - 0.5) * 2.0; return 1.0 - smoothstep(0.8, 0.98, max(e.x, e.y)); }
 `;
 
 const vertexShader = /* glsl */ `
@@ -75,6 +81,8 @@ void main() {
   vec3 D = cascade(uDisp0, w.xz, uSizes.x, aSpacing, f.x)
          + cascade(uDisp1, w.xz, uSizes.y, aSpacing, f.y)
          + cascade(uDisp2, w.xz, uSizes.z, aSpacing, f.z);
+  vec2 iuv = interUv(w.xz);
+  D.y += textureLod(uInter, iuv, 0.0).r * interMask(iuv);
   vXZ = w.xz;
   w.xyz += D;
   vH = D.y;
@@ -89,7 +97,6 @@ uniform float uTime;
 uniform float uHs;
 uniform float uSurfaceFoam;
 uniform vec3 uBoat; // x, z, yaw
-uniform vec2 uBob;
 uniform vec3 uSun;  // direction toward the sun
 uniform vec3 deepc; uniform vec3 sss; uniform vec3 hor; uniform vec3 mid; uniform vec3 top;
 uniform vec3 below; uniform vec3 belowDeep;
@@ -116,11 +123,17 @@ void main() {
   vec4 d0 = texture(uDeriv0, tileUv(vXZ, uSizes.x));
   vec4 d1 = texture(uDeriv1, tileUv(vXZ, uSizes.y));
   vec4 d2 = texture(uDeriv2, tileUv(vXZ, uSizes.z));
+  vec2 iuv = interUv(vXZ);
+  float im = interMask(iuv);
+  float ic = 1.0 / 256.0;
+  vec4 it = texture(uInter, iuv);
+  vec2 islope = vec2(texture(uInter, iuv + vec2(ic, 0.0)).r - texture(uInter, iuv - vec2(ic, 0.0)).r,
+                     texture(uInter, iuv + vec2(0.0, ic)).r - texture(uInter, iuv - vec2(0.0, ic)).r) / (2.0 * ic * uInterSize) * im;
   float fn = fbm(vXZ * 0.9 + uTime * vec2(0.05, 0.02));
   float fn2 = fbm(vXZ * 3.7 - uTime * vec2(0.12, 0.04));
 
   float dist = length(cameraPosition - vW);
-  vec2 slope = d0.xy + d1.xy + d2.xy * 0.7;
+  vec2 slope = d0.xy + d1.xy + d2.xy * 0.7 + islope;
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
   // calm the normals toward the horizon, where a pixel spans many waves
   n = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.55 + 0.45 * (1.0 - smoothstep(80.0, 700.0, dist))));
@@ -138,12 +151,13 @@ void main() {
   float lace = smoothstep(0.35, 0.75, fn2 * 0.7 + fn * 0.5);
   float whitecap = jf * mix(0.5, 1.0, lace);
   float residue = smoothstep(0.05, 0.45, jf) * smoothstep(0.55, 0.8, fn2) * uSurfaceFoam;
-  float hull = (1.0 - smoothstep(0.0, 0.3 + 0.1 * sin(uTime * 1.7 + lx * 1.3), sd)) * smoothstep(0.25, 0.6, fn * 0.4 + fn2 * 0.7);
-  hull = max(hull, (1.0 - smoothstep(0.0, 0.07, sd)) * 0.85);
-  float db = length(vW.xz - uBob);
-  float bob = (1.0 - smoothstep(0.12, 0.32 + 0.05 * sin(uTime * 2.3), db)) * smoothstep(0.3, 0.55, fn2);
+  // foam churned up where the water meets the boat and bobber, broken into bubbly patches
+  float churn = clamp(it.b * im, 0.0, 1.0);
+  float bubbles = smoothstep(0.2, 0.7, fn2 * 0.8 + fbm(vXZ * 9.0 + uTime * vec2(0.3, -0.2)) * 0.5);
+  float contact = (1.0 - smoothstep(0.0, 0.05, sd)) * 0.35;   // thin wet line right at the hull
+  float boatFoam = max(churn * mix(0.35, 1.0, bubbles) * smoothstep(0.02, 0.25, churn), contact);
   float fadeFoam = 1.0 - smoothstep(150.0, 600.0, dist);
-  float foam = clamp(max(max(whitecap, residue) * fadeFoam, max(hull, bob)), 0.0, 1.0);
+  float foam = clamp(max(max(whitecap, residue) * fadeFoam, boatFoam), 0.0, 1.0);
   vec3 foamCol = vec3(0.93, 0.97, 0.98);
 
   vec3 v = normalize(cameraPosition - vW);
@@ -217,7 +231,9 @@ export class OceanSurface {
         uHs: { value: opts.significantHeight() },
         uSurfaceFoam: { value: opts.surfaceFoam },
         uBoat: { value: new THREE.Vector3() },
-        uBob: { value: new THREE.Vector2() },
+        uInter: { value: null },
+        uInterCenter: { value: new THREE.Vector2() },
+        uInterSize: { value: 1 },
         uSun: { value: opts.sun },
         deepc: { value: new THREE.Color(0x15536f) },
         sss: { value: new THREE.Color(0x3cc7b8) },
@@ -235,7 +251,15 @@ export class OceanSurface {
     this.mesh.renderOrder = 2;
   }
 
-  update(time: number, camera: THREE.Camera, boat: { x: number; z: number; yaw: number }, bobber: { x: number; z: number }, surfaceFoam: number): void {
+  /** Hook up the boat's local water simulation. */
+  setInteraction(state: THREE.IUniform<THREE.Texture | null>, center: THREE.Vector2, size: number): void {
+    const u = this.material.uniforms;
+    u.uInter = state;
+    u.uInterCenter.value = center;
+    u.uInterSize.value = size;
+  }
+
+  update(time: number, camera: THREE.Camera, boat: { x: number; z: number; yaw: number }, surfaceFoam: number): void {
     // follow the camera in 2 m steps so the grid never swims under the waves
     this.mesh.position.set(Math.round(camera.position.x / 2) * 2, 0, Math.round(camera.position.z / 2) * 2);
     const u = this.material.uniforms;
@@ -243,7 +267,6 @@ export class OceanSurface {
     u.uHs.value = this.opts.significantHeight();
     u.uSurfaceFoam.value = surfaceFoam;
     u.uBoat.value.set(boat.x, boat.z, boat.yaw);
-    u.uBob.value.set(bobber.x, bobber.z);
   }
 
   dispose(): void {

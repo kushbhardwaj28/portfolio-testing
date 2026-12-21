@@ -53,8 +53,9 @@ float causticLight() {
   float d = min(depth, 8.0) + 1.5;
   float focus = 1.0 / max(0.3, 1.0 - d * 0.25 * lap) - 1.0;
   float facing = clamp(vCNormal.y * 0.7 + 0.3, 0.0, 1.0);
-  // fades with depth, but keeps a soft shimmer all the way down to the sea floor
-  return clamp(focus, 0.0, 2.5) * (0.22 + 0.78 * exp(-depth / 18.0)) * facing;
+  // sunlight only reaches so far: caustics fade with depth and are gone by the projects level (~36 m),
+  // leaving the sea floor dark
+  return clamp(focus, 0.0, 2.5) * (0.3 + 0.7 * exp(-depth / 14.0)) * (1.0 - smoothstep(18.0, 36.0, depth)) * facing;
 }`)
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * uCausticColor * causticLight() * uCausticStrength;\n#include <opaque_fragment>');
   };

@@ -16,12 +16,14 @@ The sea is a GPU FFT simulation (Tessendorf's method):
 - **JONSWAP spectrum** with directional spreading, set directly by dominant wavelength and wind speed.
 - **Choppy waves and foam**: horizontal displacement sharpens crests. Whitecaps appear where the surface folds over
   (the Jacobian of the displacement) and linger and fade afterwards, broken up by procedural surface foam.
-  The hull and the bobber churn foam where they meet the water.
+  Around the boat, a local ripple simulation reacts to the waves moving against the hull: it sends ripples outward
+  and churns foam where water slaps or climbs the hull. The bobber makes its own rings.
 - **Subsurface scattering**: sunlight glows teal through thin wave crests, strongest looking toward the sun.
 - **Infinite water**: a single camera-following grid whose cells grow toward the horizon, with each vertex sampling a mip
   matched to its cell size, so there are no seams or aliasing.
 - **Underwater**: the surface seen from below refracts the sky inside Snell's window, with total internal reflection outside it.
-  Caustics computed from the simulated surface's curvature play across the fish, rocks and sea floor.
+  Caustics computed from the simulated surface's curvature play across the fish and rocks, fading out with depth
+  so the deep sea floor stays dark.
 - The boat and bobber float on a CPU sum of the spectrum's strongest components, so they ride the same waves the GPU draws.
 
 ## Run it
@@ -76,6 +78,7 @@ src/
       OceanSimulation.ts  GPU FFT: spectrum evolution, Stockham inverse FFT, foam/caustic assembly
       OceanSurface.ts     infinite camera-following LOD grid; reflection, subsurface glow, foam, refraction
       caustics.ts         projects caustics from the simulated surface onto underwater materials
+      HullInteraction.ts  ripple + foam simulation around the boat, driven by waves against the hull
       index.ts            Ocean: ties it together + CPU height sampler for floating objects
     palette.ts            sky colours shared by the sky dome and the ocean
     boat.ts               rowboat, fisher, oar and rod; rides the waves

@@ -5,10 +5,9 @@ interface Props {
   onLineAnchor: (x: number, y: number) => void;
 }
 
-/** Fixed full-screen canvas holding the 3D sea, plus the wet-lens overlay used at the surface. */
+/** Fixed full-screen canvas holding the 3D sea. */
 export function Ocean({ onLineAnchor }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const fxRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef(onLineAnchor);
   anchorRef.current = onLineAnchor;
 
@@ -18,7 +17,6 @@ export function Ocean({ onLineAnchor }: Props) {
     let sea: SeaScene | null = null;
     try {
       sea = new SeaScene(canvas, {
-        surfaceFx: fxRef.current,
         onLineAnchor: (x, y) => anchorRef.current(x, y),
         reduceMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
       });
@@ -31,10 +29,5 @@ export function Ocean({ onLineAnchor }: Props) {
     return () => sea?.dispose();
   }, []);
 
-  return (
-    <>
-      <canvas ref={canvasRef} className="ocean" aria-hidden="true" />
-      <div ref={fxRef} className="surfacefx" aria-hidden="true" />
-    </>
-  );
+  return <canvas ref={canvasRef} className="ocean" aria-hidden="true" />;
 }

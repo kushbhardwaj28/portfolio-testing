@@ -27,11 +27,6 @@ a { color: inherit; }
 :focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; border-radius: 6px; }
 
 .ocean { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
-.surfacefx {
-  position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
-  background: linear-gradient(180deg, rgba(210, 240, 248, 0.55), rgba(70, 160, 190, 0.25) 40%, rgba(20, 90, 120, 0.15));
-  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-}
 
 /* ---------- depth meter ---------- */
 .meter {
