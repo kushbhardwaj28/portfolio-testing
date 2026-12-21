@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Rand } from './rng';
-import { waterHeight } from './water';
 
 const LENGTH = 6.4;
 const BEAM = 1.25; // half-width at the widest point
@@ -80,12 +79,15 @@ function worldToBoat(x: number, y: number, z: number): THREE.Vector3 {
   return new THREE.Vector3(x * c + z * s, y, -x * s + z * c).normalize();
 }
 
+/** Surface height above world (x, z) at time t. */
+export type HeightFn = (x: number, z: number, t: number) => number;
+
 export interface Boat {
   group: THREE.Group;
   /** World position of the rod tip right now. */
   rodTip(target?: THREE.Vector3): THREE.Vector3;
   /** Rides the waves: heave, pitch and roll follow the surface under bow, stern and both sides. */
-  update(t: number, dt: number, instant: boolean): void;
+  update(t: number, dt: number, instant: boolean, heightAt: HeightFn): void;
 }
 
 export function createBoat(rand: Rand, anisotropy: number): Boat {
@@ -170,7 +172,7 @@ export function createBoat(rand: Rand, anisotropy: number): Boat {
     rodTip(target = new THREE.Vector3()) {
       return group.localToWorld(target.copy(tipLocal));
     },
-    update(t, dt, instant) {
+    update(t, dt, instant, waterHeight) {
       const bow = waterHeight(bx + fwd.x * 2.6, bz + fwd.z * 2.6, t);
       const stern = waterHeight(bx - fwd.x * 2.6, bz - fwd.z * 2.6, t);
       const port = waterHeight(bx + side.x * 0.9, bz + side.z * 0.9, t);

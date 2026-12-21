@@ -63,15 +63,17 @@ function rayTexture(): THREE.CanvasTexture {
  * Fish schools (one band per section), jellyfish, rock stacks, kelp, the sea floor with its chest
  * and starfish, light rays and drifting particles. `line` is where the fishing line enters the water.
  */
-export function createSeaLife(rand: Rand, line: { x: number; z: number }): SeaLife {
+export function createSeaLife(rand: Rand, line: { x: number; z: number }, receiveCaustics: (m: THREE.MeshStandardMaterial) => void): SeaLife {
   const { x: LX, z: LZ } = line;
   const objects: THREE.Object3D[] = [];
   const add = <T extends THREE.Object3D>(o: T) => { objects.push(o); return o; };
+  // Opaque lit surfaces down here receive caustics from the simulated sea surface.
+  const lit = <T extends THREE.MeshStandardMaterial>(m: T) => { receiveCaustics(m); return m; };
 
   // Sea floor, with a dark plane under it so nothing reads as a void.
-  const under = add(new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: 0x1d4c62, roughness: 1 })));
+  const under = add(new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), lit(new THREE.MeshStandardMaterial({ color: 0x1d4c62, roughness: 1 }))));
   under.rotation.x = -Math.PI / 2; under.position.y = FLOOR_Y - 0.6;
-  const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), new THREE.MeshStandardMaterial({ map: floorTexture(rand), roughness: 1 })));
+  const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), lit(new THREE.MeshStandardMaterial({ map: floorTexture(rand), roughness: 1 }))));
   floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Y;
 
   // Fish
@@ -94,7 +96,7 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }): SeaLi
     { y: -42, n: 6, color: 0xb9cad6, size: 0.9, speed: 0.7, dir: -1 },
   ];
   for (const s of schools) {
-    const mat = new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.35, metalness: 0.35 });
+    const mat = lit(new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.35, metalness: 0.35 }));
     for (let i = 0; i < s.n; i++) {
       const fish = add(makeFish(mat));
       fish.scale.setScalar(s.size * (0.8 + rand() * 0.4));
@@ -104,7 +106,7 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }): SeaLi
   }
 
   // Rock stacks rising from the floor
-  const rockMats = [0x8a8170, 0x6e6a5c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
+  const rockMats = [0x8a8170, 0x6e6a5c].map((c) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })));
   const outcrop = (x: number, z: number, h: number, w: number) => {
     const parts = 3 + Math.floor(rand() * 3);
     for (let i = 0; i < parts; i++) {
@@ -122,7 +124,7 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }): SeaLi
   outcrop(LX + 8, LZ - 6, 4, 2);
 
   // Kelp
-  const kelpMats = [0x3f8a4a, 0x5d9a3a, 0x2f7a5a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+  const kelpMats = [0x3f8a4a, 0x5d9a3a, 0x2f7a5a].map((c) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 })));
   const kelps: { g: THREE.Group; phase: number }[] = [];
   for (let i = 0; i < 40; i++) {
     const h = 4 + rand() * 10, lean = (rand() - 0.5) * 1.2, pts: THREE.Vector3[] = [];
@@ -156,11 +158,11 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }): SeaLi
   }
 
   // The bottom: sand patch, glowing chest, starfish
-  const sand = add(new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ map: sandPatchTexture(rand), roughness: 1, transparent: true })));
+  const sand = add(new THREE.Mesh(new THREE.CircleGeometry(16, 48), lit(new THREE.MeshStandardMaterial({ map: sandPatchTexture(rand), roughness: 1, transparent: true }))));
   sand.rotation.x = -Math.PI / 2; sand.position.set(LX + 5, FLOOR_Y + 0.06, LZ - 3);
 
   const chest = add(new THREE.Group());
-  const chestWood = new THREE.MeshStandardMaterial({ color: 0x8a5230, roughness: 0.7 });
+  const chestWood = lit(new THREE.MeshStandardMaterial({ color: 0x8a5230, roughness: 0.7 }));
   const chestBand = new THREE.MeshStandardMaterial({ color: 0xd6a63c, metalness: 0.6, roughness: 0.35 });
   const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 1.0), chestWood); box.position.y = 0.45; chest.add(box);
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.6, 16, 1, false, 0, Math.PI), chestWood);
@@ -179,7 +181,7 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }): SeaLi
   }
   const starGeo = new THREE.ExtrudeGeometry(star, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
   for (const [x, z, color] of [[LX + 3.4, LZ - 0.8, 0xf08a5d], [LX + 6.5, LZ - 4.0, 0xe9648a], [LX + 0.2, LZ - 0.4, 0xf4c25b]]) {
-    const m = add(new THREE.Mesh(starGeo, new THREE.MeshStandardMaterial({ color, roughness: 0.6 })));
+    const m = add(new THREE.Mesh(starGeo, lit(new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))));
     m.rotation.x = -Math.PI / 2; m.rotation.z = rand() * 6; m.position.set(x, FLOOR_Y + 0.1, z);
   }
 

@@ -8,6 +8,22 @@ navigation: click a stop, drag the knob, or use the keyboard.
 
 Built with **React 19 + TypeScript + Vite** and **three.js**.
 
+### The ocean
+
+The sea is a GPU FFT simulation (Tessendorf's method):
+
+- **Three FFT cascades** (swell 250 m, waves 40 m, ripples 9 m tiles at 256²) add up for detail at every distance.
+- **JONSWAP spectrum** with directional spreading, set directly by dominant wavelength and wind speed.
+- **Choppy waves and foam**: horizontal displacement sharpens crests. Whitecaps appear where the surface folds over
+  (the Jacobian of the displacement) and linger and fade afterwards, broken up by procedural surface foam.
+  The hull and the bobber churn foam where they meet the water.
+- **Subsurface scattering**: sunlight glows teal through thin wave crests, strongest looking toward the sun.
+- **Infinite water**: a single camera-following grid whose cells grow toward the horizon, with each vertex sampling a mip
+  matched to its cell size, so there are no seams or aliasing.
+- **Underwater**: the surface seen from below refracts the sky inside Snell's window, with total internal reflection outside it.
+  Caustics computed from the simulated surface's curvature play across the fish, rocks and sea floor.
+- The boat and bobber float on a CPU sum of the spectrum's strongest components, so they ride the same waves the GPU draws.
+
 ## Run it
 
 ```bash
@@ -54,7 +70,14 @@ src/
     sections/             About, Career, Skills, Projects, Contact
   scene/
     SeaScene.ts           renderer, lights, camera choreography, per-frame update
-    water.ts              Gerstner-wave ocean shader with foam + matching CPU height function
+    ocean/
+      settings.ts         every ocean parameter (JONSWAP, cascades, foam) with defaults
+      spectrum.ts         JONSWAP + directional spreading → initial spectrum h0(k) per cascade
+      OceanSimulation.ts  GPU FFT: spectrum evolution, Stockham inverse FFT, foam/caustic assembly
+      OceanSurface.ts     infinite camera-following LOD grid; reflection, subsurface glow, foam, refraction
+      caustics.ts         projects caustics from the simulated surface onto underwater materials
+      index.ts            Ocean: ties it together + CPU height sampler for floating objects
+    palette.ts            sky colours shared by the sky dome and the ocean
     boat.ts               rowboat, fisher, oar and rod; rides the waves
     tackle.ts             line, bobber and hook
     sealife.ts            fish, jellyfish, kelp, rocks, sea floor, chest, light rays
@@ -63,8 +86,11 @@ src/
 
 ### Tuning the scene
 
-- **Waves**: edit `WAVE_DEFS` in `scene/water.ts`. The shader and the boat both read that table, so the boat keeps riding the surface it sits on.
-- **Water colours and foam**: the uniforms and the foam terms in the fragment shader in `scene/water.ts`.
+- **Sea state**: `DEFAULT_OCEAN` in `scene/ocean/settings.ts`. `dominantWavelength` sets the size of the main swell,
+  `windSpeed` how energetic the sea is, `windDirection`/`spread` where the waves travel, `choppiness` how sharp the crests are,
+  and `foam` how readily waves break and how long the foam lingers. The boat rides the same spectrum, so it stays in sync.
+- **Water colours, glow and glints**: the uniforms in `scene/ocean/OceanSurface.ts`.
+- **Caustics**: `uCausticStrength` in `scene/ocean/caustics.ts`.
 - **Dive pacing**: `CAM_BOTTOM`, `hookY` and `METRES_PER_UNIT` in `lib/dive.ts`. Section heights (`.sec` / `.sec.tall` in `styles.css`) set how long each section stays on screen.
 - **Underwater mood**: `SHALLOW`, `DEEP` and the fog distances in `scene/SeaScene.ts`.
 

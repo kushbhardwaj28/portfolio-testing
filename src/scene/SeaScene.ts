@@ -4,8 +4,8 @@ import { createBoat } from './boat';
 import { rng } from './rng';
 import { createSeaLife } from './sealife';
 import { createSky } from './sky';
+import { Ocean } from './ocean';
 import { createTackle } from './tackle';
-import { createWater } from './water';
 
 export interface SeaSceneOptions {
   /** Overlay faded in while the camera crosses the surface (a blurry, wet-lens moment). */
@@ -53,7 +53,7 @@ export class SeaScene {
   private aboveOnly: THREE.Object3D[];
   private boat: ReturnType<typeof createBoat>;
   private tackle: ReturnType<typeof createTackle>;
-  private water: ReturnType<typeof createWater>;
+  private ocean: Ocean;
   private life: ReturnType<typeof createSeaLife>;
 
   constructor(canvas: HTMLCanvasElement, private opts: SeaSceneOptions = {}) {
@@ -82,8 +82,8 @@ export class SeaScene {
     const tip = this.boat.rodTip();
     this.line = { x: tip.x, z: tip.z };
 
-    this.water = createWater({ x: this.line.x + 4, z: this.line.z - 30 });
-    scene.add(this.water.group);
+    this.ocean = new Ocean(renderer);
+    scene.add(this.ocean.surface.mesh);
 
     this.aboveOnly = createSky();
     scene.add(...this.aboveOnly);
@@ -91,7 +91,7 @@ export class SeaScene {
     this.tackle = createTackle();
     scene.add(...this.tackle.objects);
 
-    this.life = createSeaLife(rand, this.line);
+    this.life = createSeaLife(rand, this.line, (m) => this.ocean.receiveCaustics(m));
     scene.add(...this.life.objects, ...this.life.rays, this.life.particles);
 
     this.fog = new THREE.Fog(AIR_FOG.clone(), 45, 220);
@@ -113,7 +113,7 @@ export class SeaScene {
   dispose(): void {
     cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.resize);
-    this.water.dispose();
+    this.ocean.dispose();
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();
@@ -179,10 +179,11 @@ export class SeaScene {
     const camY = this.camera.position.y;
     const underwater = camY < 0;
 
-    this.boat.update(t, dt, reduce);
+    const heightAt = (x: number, z: number, time: number) => this.ocean.heightAt(x, z, time);
+    this.boat.update(t, dt, reduce, heightAt);
     const tip = this.boat.rodTip(this.tip);
-    this.tackle.update(tip, hookY(camY, dive), t);
-    this.water.update(t, { x: this.boat.group.position.x, z: this.boat.group.position.z, yaw: this.boat.group.rotation.y }, tip);
+    this.tackle.update(tip, hookY(camY, dive), t, heightAt);
+    this.ocean.update(t, dt, this.camera, { x: this.boat.group.position.x, z: this.boat.group.position.z, yaw: this.boat.group.rotation.y }, tip);
     this.life.update(t);
 
     for (const o of this.aboveOnly) o.visible = !underwater;

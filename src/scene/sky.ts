@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rng } from './rng';
-import { HORIZON, SKY_MID, SKY_TOP } from './water';
+import { HORIZON, SKY_MID, SKY_TOP } from './palette';
 
 function cloudTexture(seed: number): THREE.CanvasTexture {
   const r = rng(seed);

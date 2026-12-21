@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { waterHeight } from './water';
+import type { HeightFn } from './boat';
 
 export interface Tackle {
   objects: THREE.Object3D[];
   /** Line runs from the rod tip straight down to the hook; the bobber rides the surface under the tip. */
-  update(tip: THREE.Vector3, hookY: number, t: number): void;
+  update(tip: THREE.Vector3, hookY: number, t: number, heightAt: HeightFn): void;
 }
 
 export function createTackle(): Tackle {
@@ -28,11 +28,11 @@ export function createTackle(): Tackle {
 
   return {
     objects: [line, bobber, hook],
-    update(tip, hookY, t) {
+    update(tip, hookY, t, heightAt) {
       const sway = Math.sin(t * 0.7) * 0.06;
       hook.position.set(tip.x + sway, hookY, tip.z);
       hook.rotation.y = Math.sin(t * 0.5) * 0.4;
-      bobber.position.set(tip.x, waterHeight(tip.x, tip.z, t) + 0.04, tip.z);
+      bobber.position.set(tip.x, heightAt(tip.x, tip.z, t) + 0.04, tip.z);
       bobber.rotation.z = Math.sin(t * 1.3) * 0.12;
       const p = lineGeo.attributes.position as THREE.BufferAttribute;
       p.setXYZ(0, tip.x, tip.y, tip.z);
