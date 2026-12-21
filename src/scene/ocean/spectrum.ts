@@ -73,7 +73,7 @@ function spreading(s: OceanSettings) {
 }
 
 /** Builds the initial complex amplitudes h0(k) for every cascade (Tessendorf 2001). */
-export function buildSpectrum(s: OceanSettings, keepWaves = 96): Spectrum {
+export function buildSpectrum(s: OceanSettings, keepWaves = 200): Spectrum {
   const N = s.resolution;
   const W = N * s.cascades.length;
   const h0 = new Float32Array(W * N * 4);

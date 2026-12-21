@@ -96,6 +96,7 @@ ${COMMON}
 uniform float uTime;
 uniform float uHs;
 uniform float uSurfaceFoam;
+uniform float uUnderwater; // 1 when the camera is below the actual wave surface above it
 uniform vec3 uBoat; // x, z, yaw
 uniform vec3 uSun;  // direction toward the sun
 uniform vec3 deepc; uniform vec3 sss; uniform vec3 hor; uniform vec3 mid; uniform vec3 top;
@@ -161,7 +162,10 @@ void main() {
   vec3 foamCol = vec3(0.93, 0.97, 0.98);
 
   vec3 v = normalize(cameraPosition - vW);
-  if (cameraPosition.y >= 0.0) {
+  // Shade each pixel by which side of the drawn surface it is seen from: grid triangles face up, so a
+  // back face is water seen from below. This follows the actual GPU waves exactly, even when the
+  // camera sits right at the waterline with crests above it.
+  if (gl_FrontFacing) {
     float NdV = max(dot(n, v), 0.0);
     float F = min(0.72, 0.02 + 0.98 * pow(1.0 - NdV, 5.0));
     vec3 r = reflect(-v, n);
@@ -190,7 +194,7 @@ void main() {
     float cosI = clamp(dot(-I, nd), 0.0, 1.0);
     float R0 = 0.02;
     float Fr = dot(T, T) < 1e-4 ? 1.0 : R0 + (1.0 - R0) * pow(1.0 - cosI, 5.0);
-    vec3 window = skyColour(T.y) * 1.15 + vec3(1.0, 0.95, 0.8) * pow(max(dot(normalize(T), uSun), 0.0), 120.0) * 0.8;
+    vec3 window = skyColour(T.y) * 1.15 + vec3(1.0, 0.95, 0.8) * pow(max(dot(normalize(T), uSun), 0.0), 400.0) * 0.25;
     vec3 col = mix(window * below, belowDeep, clamp(Fr, 0.0, 1.0));
     col = mix(col, foamCol, foam * 0.8);
     gl_FragColor = vec4(col, min(1.0, exp(-dist / 16.0) * 0.9 + foam * 0.5 * exp(-dist / 40.0)));
@@ -217,7 +221,8 @@ export class OceanSurface {
     const [o0, o1, o2] = opts.outputs;
     this.material = new THREE.ShaderMaterial({
       transparent: true,
-      depthWrite: false,
+      // write depth so the nearest stretch of surface hides wave backs and farther water behind it
+      depthWrite: true,
       side: THREE.DoubleSide,
       uniforms: {
         uDisp0: o0.displacement, uDisp1: o1.displacement, uDisp2: o2.displacement,
@@ -230,6 +235,7 @@ export class OceanSurface {
         uTime: { value: 0 },
         uHs: { value: opts.significantHeight() },
         uSurfaceFoam: { value: opts.surfaceFoam },
+        uUnderwater: { value: 0 },
         uBoat: { value: new THREE.Vector3() },
         uInter: { value: null },
         uInterCenter: { value: new THREE.Vector2() },
@@ -259,13 +265,14 @@ export class OceanSurface {
     u.uInterSize.value = size;
   }
 
-  update(time: number, camera: THREE.Camera, boat: { x: number; z: number; yaw: number }, surfaceFoam: number): void {
+  update(time: number, camera: THREE.Camera, boat: { x: number; z: number; yaw: number }, surfaceFoam: number, underwater: boolean): void {
     // follow the camera in 2 m steps so the grid never swims under the waves
     this.mesh.position.set(Math.round(camera.position.x / 2) * 2, 0, Math.round(camera.position.z / 2) * 2);
     const u = this.material.uniforms;
     u.uTime.value = time;
     u.uHs.value = this.opts.significantHeight();
     u.uSurfaceFoam.value = surfaceFoam;
+    u.uUnderwater.value = underwater ? 1 : 0;
     u.uBoat.value.set(boat.x, boat.z, boat.yaw);
   }
 

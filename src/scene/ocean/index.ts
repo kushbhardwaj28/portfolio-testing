@@ -77,10 +77,15 @@ export class Ocean {
     return this.displacement(sx, sz, t)[1];
   }
 
-  update(t: number, dt: number, camera: THREE.Camera, boat: HullState, bobber: { x: number; z: number; y: number }): void {
+  /** True when `point` is below the actual wave surface above it. */
+  isUnderwater(point: THREE.Vector3, t: number): boolean {
+    return point.y < this.heightAt(point.x, point.z, t);
+  }
+
+  update(t: number, dt: number, camera: THREE.Camera, boat: HullState, bobber: { x: number; z: number; y: number }, underwater: boolean): void {
     this.sim.update(t, dt);
     this.hull.update(dt, boat, bobber);
-    this.surface.update(t, camera, boat, this.settings.foam.surface);
+    this.surface.update(t, camera, boat, this.settings.foam.surface, underwater);
   }
 
   dispose(): void {

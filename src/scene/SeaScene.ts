@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CAM_SURFACE_Y, diveCameraY, diveState, hookY, smoothstep01 } from '../lib/dive';
 import { createBoat } from './boat';
 import { rng } from './rng';
@@ -48,6 +49,7 @@ export class SeaScene {
   private hemi: THREE.HemisphereLight;
   private fog: THREE.Fog;
   private backdrop: THREE.Mesh;
+  private waterBody: THREE.Mesh;
   private aboveOnly: THREE.Object3D[];
   private boat: ReturnType<typeof createBoat>;
   private tackle: ReturnType<typeof createTackle>;
@@ -97,6 +99,16 @@ export class SeaScene {
     this.backdrop = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, depthWrite: false }));
     this.backdrop.renderOrder = -2;
     scene.add(this.backdrop);
+    // An open-topped volume of water under the sea: whenever a view ray passes below the surface
+    // (e.g. with the camera right at the waterline) it ends in water colour, never the sky dome.
+    const bodyGeo = new THREE.CylinderGeometry(1400, 1400, 70, 48, 1, true);
+    bodyGeo.translate(0, -35, 0);
+    const floorGeo = new THREE.CircleGeometry(1400, 48);
+    floorGeo.rotateX(-Math.PI / 2);
+    floorGeo.translate(0, -70, 0);
+    this.waterBody = new THREE.Mesh(mergeGeometries([bodyGeo, floorGeo]), new THREE.MeshBasicMaterial({ color: SHALLOW.clone(), side: THREE.DoubleSide, fog: false }));
+    this.waterBody.renderOrder = -1;
+    scene.add(this.waterBody);
 
     this.resize = this.resize.bind(this);
     this.frame = this.frame.bind(this);
@@ -175,7 +187,8 @@ export class SeaScene {
     const { hero, dive } = diveState(window.scrollY, this.vh, maxScroll);
     this.poseCamera(hero, dive, t);
     const camY = this.camera.position.y;
-    const underwater = camY < 0;
+    // above or below the actual waves at the camera, not the flat y = 0 plane
+    const underwater = this.ocean.isUnderwater(this.camera.position, t);
 
     const heightAt = (x: number, z: number, time: number) => this.ocean.heightAt(x, z, time);
     this.boat.update(t, dt, reduce, heightAt);
@@ -184,7 +197,7 @@ export class SeaScene {
     const b = this.boat.group;
     this.ocean.update(t, dt, this.camera,
       { x: b.position.x, z: b.position.z, y: b.position.y, yaw: b.rotation.y, pitch: b.rotation.z, roll: b.rotation.x },
-      { x: tip.x, z: tip.z, y: this.tackle.bobberY() });
+      { x: tip.x, z: tip.z, y: this.tackle.bobberY() }, underwater);
     this.life.update(t);
 
     for (const o of this.aboveOnly) o.visible = !underwater;
@@ -192,8 +205,10 @@ export class SeaScene {
     this.backdrop.visible = underwater;
     this.life.particles.visible = underwater;
 
+    const waterColour = (this.waterBody.material as THREE.MeshBasicMaterial).color;
     if (underwater) {
       const dk = Math.min(1, dive * 1.1);
+      waterColour.copy(SHALLOW).lerp(DEEP, dk);
       this.fog.color.copy(SHALLOW).lerp(DEEP, dk);
       this.fog.near = 1.5;
       this.fog.far = 42 - 20 * dk;
@@ -202,6 +217,7 @@ export class SeaScene {
       this.sun.intensity = SUN * (1 - 0.7 * dk);
       this.hemi.intensity = HEMI * (1 - 0.45 * dk);
     } else {
+      waterColour.copy(SHALLOW);
       this.fog.color.copy(AIR_FOG);
       this.fog.near = 45;
       this.fog.far = 220;
