@@ -69,6 +69,7 @@ attribute float aSpacing;
 varying vec3 vW;
 varying vec2 vXZ;
 varying float vH;
+varying float vViewZ;
 vec3 cascade(sampler2D t, vec2 xz, float L, float spacing, float fade) {
   // pick the mip whose texels are about as large as this vertex's cell
   float lod = log2(max(spacing * uN / L, 1.0));
@@ -87,7 +88,9 @@ void main() {
   w.xyz += D;
   vH = D.y;
   vW = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  vec4 mv = viewMatrix * w;
+  vViewZ = -mv.z;
+  gl_Position = projectionMatrix * mv;
 }
 `;
 
@@ -97,6 +100,14 @@ uniform float uTime;
 uniform float uHs;
 uniform float uSurfaceFoam;
 uniform float uUnderwater; // 1 when the camera is below the actual wave surface above it
+// refraction: the scene rendered without the water, plus its depth
+uniform sampler2D uRefrColor;
+uniform sampler2D uRefrDepth;
+uniform float uRefract;   // 0 disables (e.g. while underwater)
+uniform vec2 uResolution;
+uniform float uNear;
+uniform float uFar;
+uniform vec3 uAbsorb;     // per-channel absorption per metre of water
 uniform vec3 uBoat; // x, z, yaw
 uniform vec3 uSun;  // direction toward the sun
 uniform vec3 deepc; uniform vec3 sss; uniform vec3 hor; uniform vec3 mid; uniform vec3 top;
@@ -104,6 +115,8 @@ uniform vec3 below; uniform vec3 belowDeep;
 varying vec3 vW;
 varying vec2 vXZ;
 varying float vH;
+varying float vViewZ;
+#include <packing>
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vnoise(vec2 p) {
@@ -169,7 +182,20 @@ void main() {
     float NdV = max(dot(n, v), 0.0);
     float F = min(0.72, 0.02 + 0.98 * pow(1.0 - NdV, 5.0));
     vec3 r = reflect(-v, n);
-    vec3 col = mix(deepc * 0.85, skyColour(r.y), F);
+    // refraction: look through the surface, bent by the wave normals, and dim and tint what is seen by
+    // the thickness of water in between (reds are absorbed first, then everything fades to deep blue)
+    vec3 base = deepc * 0.85;
+    if (uRefract > 0.5) {
+      vec2 suv = gl_FragCoord.xy / uResolution;
+      vec2 duv = suv + n.xz * vec2(1.0, -1.0) * 0.06 / max(1.0, vViewZ * 0.15);
+      float sceneZ = -perspectiveDepthToViewZ(texture(uRefrDepth, duv).x, uNear, uFar);
+      if (sceneZ < vViewZ) { duv = suv; sceneZ = -perspectiveDepthToViewZ(texture(uRefrDepth, duv).x, uNear, uFar); }
+      float thickness = max(sceneZ - vViewZ, 0.0);
+      vec3 seen = texture(uRefrColor, duv).rgb;
+      vec3 trans = exp(-uAbsorb * thickness);
+      base = mix(base, seen * mix(vec3(1.0), sss, 0.35), trans);
+    }
+    vec3 col = mix(base, skyColour(r.y), F);
 
     // subsurface scattering: sunlight passing through the thin tops of crests glows teal,
     // strongest when looking toward the sun
@@ -236,6 +262,13 @@ export class OceanSurface {
         uHs: { value: opts.significantHeight() },
         uSurfaceFoam: { value: opts.surfaceFoam },
         uUnderwater: { value: 0 },
+        uRefrColor: { value: null },
+        uRefrDepth: { value: null },
+        uRefract: { value: 0 },
+        uResolution: { value: new THREE.Vector2(1, 1) },
+        uNear: { value: 0.1 },
+        uFar: { value: 1500 },
+        uAbsorb: { value: new THREE.Vector3(0.9, 0.32, 0.22) },
         uBoat: { value: new THREE.Vector3() },
         uInter: { value: null },
         uInterCenter: { value: new THREE.Vector2() },
@@ -255,6 +288,18 @@ export class OceanSurface {
     this.mesh = new THREE.Mesh(gradedGrid(320, 1600, 0.22), this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
+  }
+
+  /** Scene colour and depth rendered without the water, for refraction (null disables it). */
+  setRefraction(target: THREE.WebGLRenderTarget | null, camera: THREE.PerspectiveCamera): void {
+    const u = this.material.uniforms;
+    u.uRefract.value = target ? 1 : 0;
+    if (!target) return;
+    u.uRefrColor.value = target.texture;
+    u.uRefrDepth.value = target.depthTexture;
+    u.uResolution.value.set(target.width, target.height);
+    u.uNear.value = camera.near;
+    u.uFar.value = camera.far;
   }
 
   /** Hook up the boat's local water simulation. */

@@ -50,6 +50,7 @@ export class SeaScene {
   private fog: THREE.Fog;
   private backdrop: THREE.Mesh;
   private waterBody: THREE.Mesh;
+  private refraction: THREE.WebGLRenderTarget;
   private aboveOnly: THREE.Object3D[];
   private boat: ReturnType<typeof createBoat>;
   private tackle: ReturnType<typeof createTackle>;
@@ -92,7 +93,7 @@ export class SeaScene {
     scene.add(...this.tackle.objects);
 
     this.life = createSeaLife(rand, this.line, (m) => this.ocean.receiveCaustics(m));
-    scene.add(...this.life.objects, ...this.life.rays, this.life.particles);
+    scene.add(...this.life.objects, ...this.life.shallow, ...this.life.rays, this.life.particles);
 
     this.fog = new THREE.Fog(AIR_FOG.clone(), 45, 220);
     scene.fog = this.fog;
@@ -109,6 +110,9 @@ export class SeaScene {
     this.waterBody = new THREE.Mesh(mergeGeometries([bodyGeo, floorGeo]), new THREE.MeshBasicMaterial({ color: SHALLOW.clone(), side: THREE.DoubleSide, fog: false }));
     this.waterBody.renderOrder = -1;
     scene.add(this.waterBody);
+
+    // what lies under the surface, rendered without the water each frame for refraction
+    this.refraction = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
 
     this.resize = this.resize.bind(this);
     this.frame = this.frame.bind(this);
@@ -133,6 +137,8 @@ export class SeaScene {
         m.dispose();
       }
     });
+    this.refraction.depthTexture?.dispose();
+    this.refraction.dispose();
     this.renderer.dispose();
   }
 
@@ -142,6 +148,9 @@ export class SeaScene {
     this.vh = window.innerHeight;
     const aspect = this.vw / this.vh;
     this.renderer.setSize(this.vw, this.vh, false);
+    // half resolution is plenty for a view that is blurred by waves and absorbed by water
+    const pr = this.renderer.getPixelRatio() * 0.5;
+    this.refraction.setSize(Math.max(1, Math.floor(this.vw * pr)), Math.max(1, Math.floor(this.vh * pr)));
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
 
@@ -203,6 +212,8 @@ export class SeaScene {
     for (const o of this.aboveOnly) o.visible = !underwater;
     for (const o of this.life.objects) o.visible = underwater;
     this.backdrop.visible = underwater;
+    // the water volume only fills views below the surface from above; underwater the fog does that
+    this.waterBody.visible = !underwater;
     this.life.particles.visible = underwater;
 
     const waterColour = (this.waterBody.material as THREE.MeshBasicMaterial).color;
@@ -229,6 +240,17 @@ export class SeaScene {
       mat.opacity = underwater ? r.userData.base * (0.65 + 0.35 * Math.sin(t * 0.5 + r.userData.phase)) * Math.max(0, 1 - dive * 1.7) : 0;
     }
 
+    if (!underwater) {
+      const surface = this.ocean.surface.mesh;
+      surface.visible = false;
+      this.renderer.setRenderTarget(this.refraction);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
+      surface.visible = true;
+      this.ocean.surface.setRefraction(this.refraction, this.camera);
+    } else {
+      this.ocean.surface.setRefraction(null, this.camera);
+    }
     this.renderer.render(this.scene, this.camera);
   }
 }

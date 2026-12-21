@@ -18,6 +18,8 @@ The sea is a GPU FFT simulation (Tessendorf's method):
   (the Jacobian of the displacement) and linger and fade afterwards, broken up by procedural surface foam.
   Around the boat, a local ripple simulation reacts to the waves moving against the hull: it sends ripples outward
   and churns foam where water slaps or climbs the hull. The bobber makes its own rings.
+- **Refraction**: the scene under the surface is rendered separately each frame; the water looks through it, bent by the
+  wave normals, and dims and tints what it sees by the thickness of water in between (reds fade first).
 - **Subsurface scattering**: sunlight glows teal through thin wave crests, strongest looking toward the sun.
 - **Infinite water**: a single camera-following grid whose cells grow toward the horizon, with each vertex sampling a mip
   matched to its cell size, so there are no seams or aliasing.

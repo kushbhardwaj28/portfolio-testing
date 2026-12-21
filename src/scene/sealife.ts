@@ -7,6 +7,8 @@ const WORLD = 120;
 export interface SeaLife {
   /** Everything here is only shown once the camera is underwater. */
   objects: THREE.Object3D[];
+  /** A small school just under the boat, always shown so it can be seen through the surface. */
+  shallow: THREE.Object3D[];
   rays: THREE.Mesh[];
   particles: THREE.Points;
   update(t: number): void;
@@ -104,6 +106,16 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }, receiv
       swimmers.push({ fish, y: s.y + (rand() - 0.5) * 2.4, z: LZ - 7 + rand() * 6, off: rand() * 6 + i * 0.9, speed: s.speed * (0.85 + rand() * 0.3), dir: s.dir, phase: rand() * 6 });
     }
   }
+
+  // A small school circling just under the boat, visible through the surface from above
+  const shallowMat = lit(new THREE.MeshStandardMaterial({ color: 0xd9a54a, roughness: 0.4, metalness: 0.3 }));
+  const shallow: { fish: THREE.Group; r: number; y: number; speed: number; phase: number }[] = [];
+  for (let i = 0; i < 7; i++) {
+    const fish = makeFish(shallowMat);
+    fish.scale.setScalar(0.55 + rand() * 0.2);
+    shallow.push({ fish, r: 1.6 + rand() * 1.4, y: -1.1 - rand() * 1.0, speed: 0.35 + rand() * 0.1, phase: (i / 7) * Math.PI * 2 + rand() * 0.3 });
+  }
+  const shallowCentre = { x: LX - 2.2, z: LZ + 1.2 };
 
   // Rock stacks rising from the floor
   const rockMats = [0x8a8170, 0x6e6a5c].map((c) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })));
@@ -207,9 +219,16 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }, receiv
 
   return {
     objects,
+    shallow: shallow.map((s) => s.fish),
     rays,
     particles,
     update(t) {
+      for (const s of shallow) {
+        const a = t * s.speed + s.phase;
+        s.fish.position.set(shallowCentre.x + Math.cos(a) * s.r, s.y + Math.sin(t * 0.9 + s.phase) * 0.12, shallowCentre.z + Math.sin(a) * s.r * 0.7);
+        s.fish.rotation.y = -a - Math.PI / 2;
+        s.fish.children[1].rotation.y = Math.sin(t * 8 + s.phase) * 0.35;
+      }
       for (const s of swimmers) {
         const span = 30, x = (((t * s.speed + s.off * 3) % span) + span) % span;
         s.fish.position.set(s.dir > 0 ? LX - 8 + x : LX + 22 - x, s.y + Math.sin(t * 0.8 + s.phase) * 0.3, s.z);
