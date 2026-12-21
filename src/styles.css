@@ -148,6 +148,9 @@ main {
 .proj .where { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--coral); }
 .proj.feat .where { color: var(--sun); }
 .proj h3 { font-size: 16px; margin: 4px 0; font-weight: 700; }
+.proj h3 a { text-decoration: none; }
+.proj h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.proj h3 a span { color: var(--sun); font-size: 14px; }
 .proj p { font-size: 13.5px; line-height: 1.6; margin: 0 0 8px; }
 
 .contact .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }

@@ -15,6 +15,9 @@
       },
       {
         "text": "Lately I've been deep in a Linux C daemon that orchestrates real-time media across multi-display walls, wiring PipeWire audio routing over D-Bus and WebSocket JSON-RPC. Before that: modular monorepos, configurable layout and rule engines, and a GraphQL-to-everything transpiler."
+      },
+      {
+        "text": "I take pride in problem-solving and shipping, and I've been recognized with a Champion Award for project contribution."
       }
     ],
     "facts": [
@@ -141,6 +144,7 @@
       "React",
       "Flutter",
       "Spring Boot",
+      "GraphQL",
       "REST",
       "Kubernetes",
       "Docker",
@@ -159,15 +163,16 @@
     "title": "Things I've built.",
     "items": [
       {
-        "name": "MEDICUS",
-        "where": "Smart India Hackathon",
+        "name": "Stepwise",
+        "where": "DSA Visualization",
         "featured": true,
-        "summary": "A mobile app to manage doctor appointments and related documents: schedule visits, then track and share patient data during appointments.",
+        "summary": "A web app to visualize different data structures and algorithms, step by step.",
         "tags": [
-          "Flutter",
-          "Mobile",
-          "Local DB"
-        ]
+          "React",
+          "Docker",
+          "DSA"
+        ],
+        "link": "https://algos.kushbhardwaj.me/"
       },
       {
         "name": "Media Orchestration Daemon",

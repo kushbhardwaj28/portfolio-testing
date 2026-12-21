@@ -43,6 +43,8 @@ export interface Project {
   featured?: boolean;
   summary: string;
   tags: string[];
+  /** Optional live link; the project name becomes a link when set. */
+  link?: string;
 }
 
 export interface Link {

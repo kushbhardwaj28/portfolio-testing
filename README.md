@@ -31,7 +31,7 @@ All copy lives in **`src/data/portfolio.json`** (typed by `src/data/types.ts`):
 | `about`    | Paragraphs (optional bold `lead`) and the four quick facts |
 | `career`   | Jobs, newest first. `start`/`end` are `"YYYY-MM"`; `end: null` marks the current role. Durations and tenure bars are computed. |
 | `skills`   | Proficiency bars (`value` 0-100) and tags |
-| `projects` | Project cards; `featured: true` highlights one |
+| `projects` | Project cards; `featured: true` highlights one, `link` makes the name a link |
 | `contact`  | Email and profile links |
 
 Each section's `label` is also its name on the depth meter.
