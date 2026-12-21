@@ -1,25 +1,81 @@
-# CODING AGENTS: READ THIS FIRST
+# Still Water: Kush Bhardwaj's portfolio
 
-This is a **handoff bundle** from Claude Design (claude.ai/design).
+A portfolio told as a fishing trip. The page opens on a wooden rowboat riding the swell on open sea,
+with a short introduction hanging under the fishing line. Scrolling dives the camera down beside the
+line, past fish, jellyfish and light rays, through About, Career, Skills and Projects, until the hook
+settles on the sea floor next to a treasure chest at Contact. A depth meter on the right edge is the
+navigation: click a stop, drag the knob, or use the keyboard.
 
-A user mocked up designs in HTML/CSS/JS using an AI design tool, then exported this bundle so a coding agent can implement the designs for real.
+Built with **React 19 + TypeScript + Vite** and **three.js**.
 
-## What you should do — IMPORTANT
+## Run it
 
-**Read the chat transcripts first.** There are 1 chat transcript(s) in `chats/`. The transcripts show the full back-and-forth between the user and the design assistant — they tell you **what the user actually wants** and **where they landed** after iterating. Don't skip them. The final HTML files are the output, but the chat is where the intent lives.
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # type-check + production build into dist/
+npm run preview    # serve the production build
+npm run lint       # eslint
+```
 
-**Read `project/Kush Bhardwaj - Portfolio.dc.html` in full.** The user had this file open when they triggered the handoff, so it's almost certainly the primary design they want built. Read it top to bottom — don't skim. Then **follow its imports**: open every file it pulls in (shared components, CSS, scripts) so you understand how the pieces fit together before you start implementing.
+The build is a static site with relative asset paths, so `dist/` can be hosted anywhere
+(GitHub Pages, Netlify, Vercel, S3, a sub-folder…).
 
-**If anything is ambiguous, ask the user to confirm before you start implementing.** It's much cheaper to clarify scope up front than to build the wrong thing.
+## Editing the content
 
-## About the design files
+All copy lives in **`src/data/portfolio.json`** (typed by `src/data/types.ts`):
 
-The design medium is **HTML/CSS/JS** — these are prototypes, not production code. Your job is to **recreate them pixel-perfectly** in whatever technology makes sense for the target codebase (React, Vue, native, whatever fits). Match the visual output; don't copy the prototype's internal structure unless it happens to fit.
+| Key        | What it holds |
+|------------|---------------|
+| `profile`  | Name and the intro card under the fishing line |
+| `about`    | Paragraphs (optional bold `lead`) and the four quick facts |
+| `career`   | Jobs, newest first. `start`/`end` are `"YYYY-MM"`; `end: null` marks the current role. Durations and tenure bars are computed. |
+| `skills`   | Proficiency bars (`value` 0-100) and tags |
+| `projects` | Project cards; `featured: true` highlights one |
+| `contact`  | Email and profile links |
 
-**Don't render these files in a browser or take screenshots unless the user asks you to.** Everything you need — dimensions, colors, layout rules — is spelled out in the source. Read the HTML and CSS directly; a screenshot won't tell you anything they don't.
+Each section's `label` is also its name on the depth meter.
 
-## Bundle contents
+## How it's put together
 
-- `README.md` — this file
-- `chats/` — conversation transcripts (read these!)
-- `project/` — the `Retro arcade portfolio redesign` project files (HTML prototypes, assets, components)
+```
+src/
+  App.tsx                 page layout: ocean canvas, depth meter, sections
+  data/                   portfolio.json + types
+  lib/
+    dive.ts               scroll → camera/hook/depth mapping, shared by the scene and the meter
+    useSectionStops.ts    measures each section's scroll position and depth
+    career.ts             durations and date labels
+  components/
+    Ocean.tsx             mounts the 3D scene behind the page
+    DepthMeter.tsx        right-edge navigation (click, drag, keyboard)
+    Intro.tsx             intro card, pinned under the fishing line
+    Panel.tsx             glass panel shell used by every section
+    sections/             About, Career, Skills, Projects, Contact
+  scene/
+    SeaScene.ts           renderer, lights, camera choreography, per-frame update
+    water.ts              Gerstner-wave ocean shader with foam + matching CPU height function
+    boat.ts               rowboat, fisher, oar and rod; rides the waves
+    tackle.ts             line, bobber and hook
+    sealife.ts            fish, jellyfish, kelp, rocks, sea floor, chest, light rays
+    sky.ts                sky dome, clouds, distant ridges
+```
+
+### Tuning the scene
+
+- **Waves**: edit `WAVE_DEFS` in `scene/water.ts`. The shader and the boat both read that table, so the boat keeps riding the surface it sits on.
+- **Water colours and foam**: the uniforms and the foam terms in the fragment shader in `scene/water.ts`.
+- **Dive pacing**: `CAM_BOTTOM`, `hookY` and `METRES_PER_UNIT` in `lib/dive.ts`. Section heights (`.sec` / `.sec.tall` in `styles.css`) set how long each section stays on screen.
+- **Underwater mood**: `SHALLOW`, `DEEP` and the fog distances in `scene/SeaScene.ts`.
+
+If WebGL isn't available, the 3D canvas is skipped and the page falls back to a CSS gradient, so the
+content and navigation still work.
+
+## Docker
+
+```bash
+docker build -t portfolio .
+docker run -p 3000:3000 portfolio
+```
+
+The résumé linked from the Contact section is `public/KushBhardwajResume.pdf`.
