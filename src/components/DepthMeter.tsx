@@ -9,8 +9,9 @@ interface Props {
 const TICK_EVERY_M = 5;
 
 /**
- * The page's navigation: a vertical gauge on the right edge. The knob shows the hook's depth and
- * can be dragged; clicking the track jumps there; each section has a labelled stop.
+ * The page's navigation: a minimal vertical gauge on the right edge. The knob follows the hook down
+ * and can be dragged; clicking the track jumps there; each section is a dot (named for screen readers
+ * and in a hover tooltip).
  * Keyboard on the knob: arrows nudge, Page Up/Down jump between sections, Home/End go to the ends.
  */
 export function DepthMeter({ layout }: Props) {
@@ -45,7 +46,6 @@ export function DepthMeter({ layout }: Props) {
       const knob = knobRef.current;
       if (knob) {
         knob.style.top = `${f * 100}%`;
-        knob.textContent = `${depth.toFixed(1)} m`;
         knob.setAttribute('aria-valuenow', String(Math.round(f * 100)));
         knob.setAttribute('aria-valuetext', `${depth.toFixed(1)} metres down`);
       }
@@ -114,9 +114,10 @@ export function DepthMeter({ layout }: Props) {
           style={{ top: `${s.frac * 100}%` }}
           onClick={() => scrollToFrac(s.frac, true)}
           aria-current={i === active ? 'location' : undefined}
+          aria-label={s.label}
+          title={s.label}
         >
           <span className="dot" />
-          <span className="lbl"><b>{s.label}</b></span>
         </button>
       ))}
       <div

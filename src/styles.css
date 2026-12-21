@@ -28,64 +28,51 @@ a { color: inherit; }
 
 .ocean { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
 
-/* ---------- depth meter ---------- */
+/* ---------- depth meter: a minimal, text-free gauge ---------- */
 .meter {
   position: fixed; z-index: 20; top: 50%; transform: translateY(-50%);
   right: max(20px, env(safe-area-inset-right, 0px));
-  height: min(72vh, 620px); width: 150px;
+  height: min(72vh, 620px); width: 24px;
   pointer-events: none; user-select: none; -webkit-user-select: none;
 }
 .track {
-  position: absolute; right: 10px; top: 0; bottom: 0; width: 4px; border-radius: 4px;
+  position: absolute; left: 10px; top: 0; bottom: 0; width: 4px; border-radius: 4px;
   background: rgba(255, 255, 255, 0.22); box-shadow: 0 0 0 1px rgba(10, 40, 60, 0.18);
   pointer-events: auto; cursor: pointer; touch-action: none;
 }
-.track::before { content: ''; position: absolute; inset: -8px -14px; }
+.track::before { content: ''; position: absolute; inset: -8px -12px; }
 .fill { position: absolute; left: 0; right: 0; top: 0; height: 0; border-radius: 4px; background: linear-gradient(180deg, #bfeaf2, var(--sun)); }
-.tick { position: absolute; right: -4px; width: 8px; height: 1px; background: rgba(255, 255, 255, 0.35); pointer-events: none; }
+.tick { position: absolute; left: -2px; width: 8px; height: 1px; background: rgba(255, 255, 255, 0.35); pointer-events: none; }
 .stop {
-  position: absolute; right: 6px; transform: translateY(-50%);
-  display: flex; align-items: center; flex-direction: row-reverse; gap: 44px;
-  background: none; border: 0; padding: 4px 0; color: var(--ink); font: inherit; cursor: pointer; pointer-events: auto;
+  position: absolute; left: 12px; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 24px; height: 24px;
+  background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; border-radius: 50%;
 }
 .stop .dot {
-  width: 12px; height: 12px; border-radius: 50%; flex: none;
+  width: 10px; height: 10px; border-radius: 50%;
   background: #0f3d52; border: 2px solid rgba(255, 255, 255, 0.7); transition: background 0.2s, transform 0.2s;
 }
-.stop .lbl {
-  display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15;
-  text-shadow: 0 1px 2px rgba(6, 30, 44, 0.7), 0 1px 10px rgba(6, 30, 44, 0.6);
-}
-.stop .lbl b { font-size: 12.5px; font-weight: 700; letter-spacing: 0.02em; opacity: 0.8; }
-.stop:hover .lbl b, .stop.on .lbl b { opacity: 1; }
-.stop.on .dot { background: var(--sun); border-color: var(--sun); transform: scale(1.15); }
+.stop:hover .dot { transform: scale(1.25); }
+.stop.on .dot { background: var(--sun); border-color: var(--sun); }
 .stop.passed .dot { background: #bfeaf2; border-color: #bfeaf2; }
 .knob {
-  position: absolute; top: 0; right: -17px; min-width: 58px; transform: translateY(-50%);
-  pointer-events: auto; cursor: grab; touch-action: none; text-align: center;
-  padding: 5px 10px 5px 9px; border-radius: 20px; background: var(--sun); color: #2b1c00;
-  font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; white-space: nowrap;
-  box-shadow: 0 6px 18px -6px rgba(0, 20, 30, 0.6);
+  position: absolute; top: 0; left: 12px; width: 18px; height: 18px; transform: translate(-50%, -50%);
+  border-radius: 50%; background: var(--sun); border: 3px solid rgba(255, 255, 255, 0.9);
+  pointer-events: auto; cursor: grab; touch-action: none;
+  box-shadow: 0 0 0 4px rgba(244, 194, 91, 0.25), 0 6px 18px -6px rgba(0, 20, 30, 0.6);
 }
 .meter.drag .knob, .knob:active { cursor: grabbing; }
-@media (max-width: 1000px) {
-  .meter { width: 44px; }
-  .stop { gap: 0; }
-  .stop .lbl { display: none; }
-}
 @media (max-width: 600px) {
   .meter { right: max(8px, env(safe-area-inset-right, 0px)); height: 60vh; }
-  .knob { font-size: 10.5px; padding: 4px 8px; min-width: 50px; right: -14px; }
 }
 
 /* ---------- page ---------- */
 main {
   position: relative; z-index: 2;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: calc(max(16px, env(safe-area-inset-right, 0px)) + 170px);
+  padding-right: calc(max(16px, env(safe-area-inset-right, 0px)) + 56px);
 }
-@media (max-width: 1000px) { main { padding-right: calc(max(16px, env(safe-area-inset-right, 0px)) + 64px); } }
-@media (max-width: 600px) { main { padding-right: calc(max(8px, env(safe-area-inset-right, 0px)) + 52px); } }
+@media (max-width: 600px) { main { padding-right: calc(max(8px, env(safe-area-inset-right, 0px)) + 40px); } }
 
 .hero { height: 100vh; position: relative; }
 .intro {

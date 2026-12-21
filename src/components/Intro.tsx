@@ -17,7 +17,7 @@ export function Intro({ profile, anchor }: Props) {
       if (!el || !anchor) return;
       const vw = window.innerWidth, vh = window.innerHeight;
       const w = el.offsetWidth, h = el.offsetHeight;
-      const meterRoom = vw > 1000 ? 190 : 80;
+      const meterRoom = 80;
       const left = vw < 720 ? 16 : Math.min(Math.max(16, anchor.x - 24), vw - w - meterRoom);
       const top = Math.max(24, Math.min(anchor.y + 34, vh - h - 70));
       setPos({ left, top });

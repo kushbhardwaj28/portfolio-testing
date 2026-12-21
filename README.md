@@ -3,8 +3,8 @@
 A portfolio told as a fishing trip. The page opens on a wooden rowboat riding the swell on open sea,
 with a short introduction hanging under the fishing line. Scrolling dives the camera down beside the
 line, past fish, jellyfish and light rays, through About, Career, Skills and Projects, until the hook
-settles on the sea floor next to a treasure chest at Contact. A depth meter on the right edge is the
-navigation: click a stop, drag the knob, or use the keyboard.
+settles on the sea floor next to a treasure chest at Contact. A minimal, text-free depth meter on the right
+edge is the navigation: click a dot, drag the knob, or use the keyboard.
 
 Built with **React 19 + TypeScript + Vite** and **three.js**.
 
