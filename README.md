@@ -43,7 +43,7 @@ The build is a static site with relative asset paths, so `dist/` can be hosted a
 
 ## Conditions (time of day, wind, fish)
 
-The sun button in the bottom-left corner opens live controls:
+The settings (gear) button in the bottom-left corner opens live controls:
 
 - **Time of day**: moves the sun (rising left, setting right) and blends the sky, light, fog and water through night,
   twilight, golden hour and day. At night there are stars and a moon, and very little light reaches underwater.
