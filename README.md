@@ -52,6 +52,17 @@ The sun button in the bottom-left corner opens live controls:
   and the clouds drift with the wind.
 - **Fish**: how many fish swim in each school. Schools are boids flocks that steer together and dart away from the hook.
 
+- **Cloud cover**: greys the sky toward overcast, fills it with cloud, dims the sun, its glints and the light underwater.
+
+**Where the values come from** (shown at the top of the panel):
+
+- **Following your clock** (default): time of day tracks the visitor's local clock. No permission needed.
+- **Live**: "Use my local weather" asks for the visitor's location once, then takes current wind speed, wind direction
+  and cloud cover from [Open-Meteo](https://open-meteo.com/) (free, no API key), and maps real sunrise and sunset
+  onto the scene's day so dawn and dusk match outside. Only coordinates rounded to ~1 km are sent. Weather refreshes
+  every 15 minutes, and a later visit resumes live weather automatically if location permission is already granted.
+- **Set by hand**: moving any slider switches to manual. "Follow my clock", "Use my local weather" and "Reset" switch back.
+
 All of it lives in one `EnvironmentSettings` object (`src/scene/environment/settings.ts`, applied by
 `SeaScene.setEnvironment`). The visitor's choices are remembered in their browser. Defaults are in `DEFAULT_ENVIRONMENT`.
 
@@ -79,6 +90,8 @@ src/
   lib/
     dive.ts               scroll → camera/hook/depth mapping, shared by the scene and the meter
     useSectionStops.ts    measures each section's scroll position and depth
+    useEnvironment.ts     conditions state: clock / live weather / manual, saved per browser
+    weather.ts            Open-Meteo client and real-sun → scene-time mapping
     career.ts             durations and date labels
   components/
     Ocean.tsx             mounts the 3D scene behind the page
@@ -101,7 +114,7 @@ src/
     tackle.ts             line, bobber and hook
     sealife.ts            fish, jellyfish, kelp, rocks, sea floor, chest, light rays
     sky.ts                sky dome with sun glow, clouds, ridges, stars and moon
-    environment/          settings (time, wind, fish) and the time-of-day atmosphere model
+    environment/          settings (time, wind, cloud, fish) and the time-of-day atmosphere model
     flock.ts              boids schools
     jellyfish.ts          pulse-swimming jellyfish
     fish.ts               the low-poly fish model

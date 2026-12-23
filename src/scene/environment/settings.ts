@@ -11,13 +11,19 @@ export interface EnvironmentSettings {
   windDirection: number;
   /** Multiplier on the number of fish in every school. */
   fishDensity: number;
+  /** Fraction of the sky covered by cloud, 0-1: greyer sky, dimmer sun, less light underwater. */
+  cloudCover: number;
 }
+
+/** Where the current settings come from: the visitor's clock, live local weather, or the sliders. */
+export type EnvironmentSource = 'clock' | 'live' | 'manual';
 
 export const DEFAULT_ENVIRONMENT: EnvironmentSettings = {
   timeOfDay: 15.5,
   windSpeed: 6,
   windDirection: 19,
   fishDensity: 1,
+  cloudCover: 0.25,
 };
 
 export const LIMITS = {
@@ -25,6 +31,7 @@ export const LIMITS = {
   windSpeed: [0.5, 14],
   windDirection: [0, 360],
   fishDensity: [0.25, 2.5],
+  cloudCover: [0, 1],
 } as const;
 
 /**

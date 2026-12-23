@@ -121,7 +121,7 @@ export class SeaScene {
 
   /** Apply time of day, wind and fish density. Cheap to call; the wave spectrum rebuild is rate-limited. */
   setEnvironment(env: EnvironmentSettings): void {
-    const a = (this.atm = computeAtmosphere(env.timeOfDay));
+    const a = (this.atm = computeAtmosphere(env.timeOfDay, env.cloudCover));
     this.sky.apply(a);
     this.sky.setWind(env.windSpeed, THREE.MathUtils.degToRad(env.windDirection));
     this.ocean.setAtmosphere(a);

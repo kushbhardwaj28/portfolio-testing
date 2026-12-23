@@ -1,10 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { beaufort, compass, formatTime, LIMITS, type EnvironmentSettings } from '../scene/environment/settings';
+import type { LiveStatus } from '../lib/useEnvironment';
+import { beaufort, compass, formatTime, LIMITS, type EnvironmentSettings, type EnvironmentSource } from '../scene/environment/settings';
 
 interface Props {
   env: EnvironmentSettings;
+  source: EnvironmentSource;
+  live: LiveStatus;
   onChange: (patch: Partial<EnvironmentSettings>) => void;
   onReset: () => void;
+  onLiveWeather: () => void;
+  onFollowClock: () => void;
+}
+
+function statusText(source: EnvironmentSource, live: LiveStatus): string {
+  if (live.state === 'locating') return 'Finding your location…';
+  if (live.state === 'loading') return 'Loading local weather…';
+  if (live.state === 'error') return live.message;
+  if (source === 'live') return 'Live: your local sun and weather';
+  if (source === 'clock') return 'Following your clock';
+  return 'Set by hand';
 }
 
 const SunIcon = () => (
@@ -44,7 +58,7 @@ function Slider(props: {
  * Live controls for the world: time of day, wind (which shapes the waves) and how many fish swim.
  * Collapsed to a small round button in the corner until opened.
  */
-export function EnvironmentPanel({ env, onChange, onReset }: Props) {
+export function EnvironmentPanel({ env, source, live, onChange, onReset, onLiveWeather, onFollowClock }: Props) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -63,6 +77,10 @@ export function EnvironmentPanel({ env, onChange, onReset }: Props) {
       {open && (
         <section id={panelId} className="env-panel" aria-label="Scene controls">
           <div className="env-title">Conditions</div>
+          <p className={`env-status${live.state === 'error' ? ' env-status--error' : ''}`} role="status">
+            <span className={`env-dot env-dot--${live.state === 'error' ? 'error' : source}`} aria-hidden="true" />
+            {statusText(source, live)}
+          </p>
           <Slider
             label="Time of day" className="env-time"
             value={env.timeOfDay} min={LIMITS.timeOfDay[0]} max={LIMITS.timeOfDay[1]} step={0.25}
@@ -82,12 +100,26 @@ export function EnvironmentPanel({ env, onChange, onReset }: Props) {
             onChange={(v) => onChange({ windDirection: v })}
           />
           <Slider
+            label="Cloud cover"
+            value={env.cloudCover} min={LIMITS.cloudCover[0]} max={LIMITS.cloudCover[1]} step={0.05}
+            display={`${Math.round(env.cloudCover * 100)}%`}
+            onChange={(v) => onChange({ cloudCover: v })}
+          />
+          <Slider
             label="Fish"
             value={env.fishDensity} min={LIMITS.fishDensity[0]} max={LIMITS.fishDensity[1]} step={0.25}
             display={`${env.fishDensity.toFixed(2).replace(/\.?0+$/, '')}×`}
             onChange={(v) => onChange({ fishDensity: v })}
           />
-          <button type="button" className="env-reset" onClick={onReset}>Reset</button>
+          <div className="env-actions">
+            <button type="button" className="env-btn env-btn--primary" onClick={onLiveWeather}
+              disabled={live.state === 'locating' || live.state === 'loading'}>
+              {source === 'live' ? 'Refresh local weather' : 'Use my local weather'}
+            </button>
+            {source !== 'clock' && <button type="button" className="env-btn" onClick={onFollowClock}>Follow my clock</button>}
+            <button type="button" className="env-btn" onClick={onReset}>Reset</button>
+          </div>
+          <p className="env-note">Local weather asks for your location and sends only rough coordinates to Open-Meteo.</p>
         </section>
       )}
       <button

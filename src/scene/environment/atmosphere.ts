@@ -24,6 +24,8 @@ export interface Atmosphere {
   shallow: THREE.Color; deep: THREE.Color;
   /** Brightness of light rays and caustics underwater. */
   underwaterLight: number;
+  /** Cloud cover 0-1 this was computed for. */
+  cloudCover: number;
 }
 
 interface Key {
@@ -74,7 +76,7 @@ export function sunDirection(hours: number, out = new THREE.Vector3()): THREE.Ve
   return out.set(horizontal.x * c, Math.sin(elevation), horizontal.y * c).normalize();
 }
 
-export function computeAtmosphere(hours: number): Atmosphere {
+export function computeAtmosphere(hours: number, cloudCover = 0): Atmosphere {
   const sun = sunDirection(hours);
   const elevation = THREE.MathUtils.radToDeg(Math.asin(sun.y));
   let i = 0;
@@ -90,7 +92,7 @@ export function computeAtmosphere(hours: number): Atmosphere {
   if (lightDir.y < 0.12) lightDir.lerp(MOON_DIR, THREE.MathUtils.smoothstep(-lightDir.y + 0.12, 0, 0.25)).normalize();
   if (lightDir.y < 0.08) { lightDir.y = 0.08; lightDir.normalize(); }
 
-  return {
+  const a: Atmosphere = {
     lightDir,
     sunElevation: elevation,
     daylight: THREE.MathUtils.smoothstep(elevation, -6, 20),
@@ -103,5 +105,33 @@ export function computeAtmosphere(hours: number): Atmosphere {
     // see SeaScene: underwater fog colours are linearised twice to keep the original depth of colour
     shallow: c('shallow').convertSRGBToLinear(), deep: c('deep').convertSRGBToLinear(),
     underwaterLight: n('underwaterLight'),
+    cloudCover,
   };
+  return overcast(a, cloudCover);
+}
+
+const _grey = new THREE.Color();
+/**
+ * Cloud cover: the sky greys toward a flat overcast, the sun's direct light, glints and glow fade,
+ * and less light reaches underwater. Ambient light stays, so an overcast day is soft, not dark.
+ */
+function overcast(a: Atmosphere, cover: number): Atmosphere {
+  const k = THREE.MathUtils.clamp(cover, 0, 1);
+  if (k <= 0) return a;
+  const grey = (c: THREE.Color, amount: number) => {
+    const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+    _grey.setRGB(l, l, l * 1.04);
+    return c.lerp(_grey, amount);
+  };
+  const g = 0.75 * k;
+  for (const c of [a.skyTop, a.skyMid, a.horizon, a.fog, a.waterDeep, a.ridgeFar, a.ridgeNear]) grey(c, g);
+  a.skyTop.multiplyScalar(1 - 0.25 * k);
+  a.cloud.lerp(_grey.setRGB(0.55, 0.57, 0.6).multiplyScalar(0.4 + 0.6 * a.daylight), 0.6 * k);
+  a.waterGlow.multiplyScalar(1 - 0.7 * k);
+  a.glint.multiplyScalar(1 - 0.85 * k);
+  a.disc.multiplyScalar(1 - 0.8 * k);
+  a.keyIntensity *= 1 - 0.6 * k;
+  a.hemiIntensity *= 1 + 0.15 * k;
+  a.underwaterLight *= 1 - 0.55 * k;
+  return a;
 }

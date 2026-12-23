@@ -26,13 +26,13 @@ export function App() {
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
   const onLineAnchor = useCallback((x: number, y: number) => setAnchor({ x, y }), []);
   const layout = useSectionStops(STOPS);
-  const { env, update, reset } = useEnvironment();
+  const { env, source, live, update, reset, startLiveWeather, followClock } = useEnvironment();
 
   return (
     <>
       <Ocean onLineAnchor={onLineAnchor} environment={env} />
       <DepthMeter layout={layout} />
-      <EnvironmentPanel env={env} onChange={update} onReset={reset} />
+      <EnvironmentPanel env={env} source={source} live={live} onChange={update} onReset={reset} onLiveWeather={startLiveWeather} onFollowClock={followClock} />
       <main>
         <section className="hero" id="home" aria-label="Introduction">
           <Intro profile={portfolio.profile} anchor={anchor} />

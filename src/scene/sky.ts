@@ -105,12 +105,22 @@ export class Sky {
     );
     this.dome.renderOrder = -1;
 
+    // the first few are always out; the rest fill in as cloud cover rises
     this.clouds = ([
       [-320, 150, -700, 420, 1],
       [80, 230, -800, 520, 2],
       [420, 130, -650, 360, 3],
       [-60, 90, -560, 260, 4],
       [650, 210, -760, 440, 5],
+      [-700, 180, -760, 480, 6],
+      [250, 120, -600, 330, 7],
+      [-480, 250, -840, 560, 8],
+      [900, 140, -700, 400, 9],
+      [-150, 300, -880, 600, 10],
+      [520, 280, -860, 580, 11],
+      [-900, 120, -650, 380, 12],
+      [120, 70, -540, 300, 13],
+      [-560, 80, -580, 320, 14],
     ] as const).map(([x, y, z, size, seed]) => {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTexture(seed * 13), fog: false, depthWrite: false, transparent: true }));
       sp.position.set(x, y, z);
@@ -148,7 +158,12 @@ export class Sky {
     u.disc.value.copy(a.disc);
     u.sunDir.value.copy(a.lightDir);
     u.discStrength.value = a.night > 0.5 ? 0.25 : 1;
-    for (const c of this.clouds) (c.material as THREE.SpriteMaterial).color.copy(a.cloud);
+    const shown = 4 + a.cloudCover * (this.clouds.length - 4);
+    this.clouds.forEach((c, i) => {
+      const m = c.material as THREE.SpriteMaterial;
+      m.color.copy(a.cloud);
+      m.opacity = THREE.MathUtils.clamp(shown - i, 0, 1) * (0.85 + 0.15 * a.cloudCover);
+    });
     this.ridges[0].material.color.copy(a.ridgeFar);
     this.ridges[1].material.color.copy(a.ridgeNear);
     this.stars.material.opacity = a.night * 0.9;
