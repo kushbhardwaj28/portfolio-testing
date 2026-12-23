@@ -3,6 +3,8 @@ import { applyCaustics, causticsUniforms, type CausticsUniforms } from './causti
 import { HullInteraction, type HullState } from './HullInteraction';
 import { OceanSimulation } from './OceanSimulation';
 import { OceanSurface } from './OceanSurface';
+import type { Atmosphere } from '../environment/atmosphere';
+import { dominantWavelengthFor } from '../environment/settings';
 import { DEFAULT_OCEAN, type OceanSettings } from './settings';
 
 export { DEFAULT_OCEAN, type OceanSettings } from './settings';
@@ -20,6 +22,8 @@ export class Ocean {
   private sim: OceanSimulation;
   private hull: HullInteraction;
   private settings: OceanSettings;
+  private pending: Partial<OceanSettings> | null = null;
+  private lastConfigured = -Infinity;
 
   constructor(renderer: THREE.WebGLRenderer, settings: OceanSettings = DEFAULT_OCEAN) {
     this.settings = settings;
@@ -46,6 +50,31 @@ export class Ocean {
   configure(patch: Partial<OceanSettings>): void {
     this.settings = { ...this.settings, ...patch, foam: { ...this.settings.foam, ...(patch.foam ?? {}) } };
     this.sim.setSettings(this.settings);
+  }
+
+  /**
+   * Set the wind. Stronger wind gives longer, taller waves (and more whitecaps); the direction
+   * sets where they travel. Spectrum rebuilds are rate-limited so a dragged slider stays smooth.
+   */
+  setWind(speed: number, directionDeg: number): void {
+    this.pending = {
+      windSpeed: speed,
+      windDirection: THREE.MathUtils.degToRad(directionDeg),
+      dominantWavelength: dominantWavelengthFor(speed),
+      choppiness: THREE.MathUtils.clamp(0.7 + speed * 0.035, 0.7, 1.15),
+      foam: { ...this.settings.foam, surface: THREE.MathUtils.clamp((speed - 2.5) / 9, 0.05, 0.6) },
+    };
+  }
+
+  /** Recolour the water and move the sun/moon for a time of day. */
+  setAtmosphere(a: Atmosphere): void {
+    this.sun.copy(a.lightDir);
+    this.surface.setColors({
+      deep: a.waterDeep,
+      glow: a.waterGlow.clone().multiplyScalar(0.3 + 0.7 * a.daylight),
+      horizon: a.horizon, skyMid: a.skyMid, skyTop: a.skyTop, glint: a.glint,
+    });
+    this.caustics.uCausticStrength.value = 1.8 * a.underwaterLight;
   }
 
   receiveCaustics(material: THREE.MeshStandardMaterial): void {
@@ -83,6 +112,11 @@ export class Ocean {
   }
 
   update(t: number, dt: number, camera: THREE.Camera, boat: HullState, bobber: { x: number; z: number; y: number }, underwater: boolean): void {
+    if (this.pending && performance.now() - this.lastConfigured > 150) {
+      this.configure(this.pending);
+      this.pending = null;
+      this.lastConfigured = performance.now();
+    }
     this.sim.update(t, dt);
     this.hull.update(dt, boat, bobber);
     this.surface.update(t, camera, boat, this.settings.foam.surface, underwater);

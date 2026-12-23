@@ -41,6 +41,20 @@ npm run lint       # eslint
 The build is a static site with relative asset paths, so `dist/` can be hosted anywhere
 (GitHub Pages, Netlify, Vercel, S3, a sub-folder…).
 
+## Conditions (time of day, wind, fish)
+
+The sun button in the bottom-left corner opens live controls:
+
+- **Time of day**: moves the sun (rising left, setting right) and blends the sky, light, fog and water through night,
+  twilight, golden hour and day. At night there are stars and a moon, and very little light reaches underwater.
+- **Wind speed and direction**: reshape the wave spectrum. The dominant wavelength grows with wind speed (≈ 0.6·U²), so
+  light air gives a glassy sea and strong wind a long, heavy swell with whitecaps. The boat rides whatever the sea does,
+  and the clouds drift with the wind.
+- **Fish**: how many fish swim in each school. Schools are boids flocks that steer together and dart away from the hook.
+
+All of it lives in one `EnvironmentSettings` object (`src/scene/environment/settings.ts`, applied by
+`SeaScene.setEnvironment`). The visitor's choices are remembered in their browser. Defaults are in `DEFAULT_ENVIRONMENT`.
+
 ## Editing the content
 
 All copy lives in **`src/data/portfolio.json`** (typed by `src/data/types.ts`):
@@ -86,7 +100,11 @@ src/
     boat.ts               rowboat, fisher, oar and rod; rides the waves
     tackle.ts             line, bobber and hook
     sealife.ts            fish, jellyfish, kelp, rocks, sea floor, chest, light rays
-    sky.ts                sky dome, clouds, distant ridges
+    sky.ts                sky dome with sun glow, clouds, ridges, stars and moon
+    environment/          settings (time, wind, fish) and the time-of-day atmosphere model
+    flock.ts              boids schools
+    jellyfish.ts          pulse-swimming jellyfish
+    fish.ts               the low-poly fish model
 ```
 
 ### Tuning the scene

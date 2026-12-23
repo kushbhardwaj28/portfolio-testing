@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { Flock } from './flock';
+import { Jellyfish } from './jellyfish';
 import type { Rand } from './rng';
 
 export const FLOOR_Y = -50;
@@ -11,7 +13,10 @@ export interface SeaLife {
   shallow: THREE.Object3D[];
   rays: THREE.Mesh[];
   particles: THREE.Points;
-  update(t: number): void;
+  /** Scale the number of fish in every school (1 = default). */
+  setFishDensity(multiplier: number): void;
+  /** `threat` is the hook: fish dart away from it. */
+  update(t: number, dt: number, threat?: THREE.Vector3): void;
 }
 
 function floorTexture(rand: Rand): THREE.CanvasTexture {
@@ -78,44 +83,34 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }, receiv
   const floor = add(new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), lit(new THREE.MeshStandardMaterial({ map: floorTexture(rand), roughness: 1 }))));
   floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Y;
 
-  // Fish
-  const bodyGeo = new THREE.SphereGeometry(1, 16, 10);
-  const tailGeo = new THREE.ConeGeometry(0.16, 0.32, 3);
-  const makeFish = (mat: THREE.Material) => {
-    const f = new THREE.Group();
-    const b = new THREE.Mesh(bodyGeo, mat); b.scale.set(0.55, 0.16, 0.16); f.add(b);
-    const tail = new THREE.Mesh(tailGeo, mat); tail.rotation.z = Math.PI / 2; tail.scale.set(1, 1, 0.3); tail.position.x = -0.62; f.add(tail);
-    return f;
-  };
-  interface Swimmer { fish: THREE.Group; y: number; z: number; off: number; speed: number; dir: 1 | -1; phase: number }
-  const swimmers: Swimmer[] = [];
-  const schools: { y: number; n: number; color: number; size: number; speed: number; dir: 1 | -1 }[] = [
-    { y: -9, n: 9, color: 0xb9cad6, size: 0.75, speed: 1.2, dir: 1 },
-    { y: -15, n: 6, color: 0xf2c14e, size: 0.9, speed: 0.9, dir: -1 },
-    { y: -22, n: 11, color: 0x8fd3c9, size: 0.6, speed: 1.5, dir: 1 },
-    { y: -29, n: 5, color: 0xef7d3c, size: 1.0, speed: 0.8, dir: -1 },
-    { y: -35, n: 8, color: 0x9a8be6, size: 0.7, speed: 1.1, dir: 1 },
-    { y: -42, n: 6, color: 0xb9cad6, size: 0.9, speed: 0.7, dir: -1 },
+  // Fish schools, one band per section, each steered as a flock
+  const schoolDefs: { y: number; n: number; color: number; size: number; speed: number }[] = [
+    { y: -9, n: 9, color: 0xb9cad6, size: 0.75, speed: 1.2 },
+    { y: -15, n: 7, color: 0xf2c14e, size: 0.9, speed: 0.9 },
+    { y: -22, n: 11, color: 0x8fd3c9, size: 0.6, speed: 1.4 },
+    { y: -29, n: 6, color: 0xef7d3c, size: 1.0, speed: 0.8 },
+    { y: -35, n: 8, color: 0x9a8be6, size: 0.7, speed: 1.1 },
+    { y: -42, n: 6, color: 0xb9cad6, size: 0.9, speed: 0.7 },
   ];
-  for (const s of schools) {
-    const mat = lit(new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.35, metalness: 0.35 }));
-    for (let i = 0; i < s.n; i++) {
-      const fish = add(makeFish(mat));
-      fish.scale.setScalar(s.size * (0.8 + rand() * 0.4));
-      if (s.dir < 0) fish.rotation.y = Math.PI;
-      swimmers.push({ fish, y: s.y + (rand() - 0.5) * 2.4, z: LZ - 7 + rand() * 6, off: rand() * 6 + i * 0.9, speed: s.speed * (0.85 + rand() * 0.3), dir: s.dir, phase: rand() * 6 });
-    }
-  }
+  const schools = schoolDefs.map((d) => {
+    const flock = new Flock({
+      bounds: new THREE.Box3(new THREE.Vector3(LX - 9, d.y - 1.6, LZ - 9), new THREE.Vector3(LX + 20, d.y + 1.6, LZ - 0.5)),
+      material: lit(new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.35, metalness: 0.35 })),
+      count: d.n, size: d.size, speed: d.speed, rand,
+    });
+    add(flock.group);
+    return { flock, base: d.n };
+  });
 
-  // A small school circling just under the boat, visible through the surface from above
-  const shallowMat = lit(new THREE.MeshStandardMaterial({ color: 0xd9a54a, roughness: 0.4, metalness: 0.3 }));
-  const shallow: { fish: THREE.Group; r: number; y: number; speed: number; phase: number }[] = [];
-  for (let i = 0; i < 7; i++) {
-    const fish = makeFish(shallowMat);
-    fish.scale.setScalar(0.55 + rand() * 0.2);
-    shallow.push({ fish, r: 1.6 + rand() * 1.4, y: -1.1 - rand() * 1.0, speed: 0.35 + rand() * 0.1, phase: (i / 7) * Math.PI * 2 + rand() * 0.3 });
-  }
-  const shallowCentre = { x: LX - 2.2, z: LZ + 1.2 };
+  // A small school just under the boat, visible through the surface from above
+  const shallowSchool = {
+    flock: new Flock({
+      bounds: new THREE.Box3(new THREE.Vector3(LX - 7, -2.8, LZ - 2.5), new THREE.Vector3(LX + 1.5, -0.8, LZ + 4)),
+      material: lit(new THREE.MeshStandardMaterial({ color: 0xd9a54a, roughness: 0.4, metalness: 0.3 })),
+      count: 7, size: 0.6, speed: 0.7, rand,
+    }),
+    base: 7,
+  };
 
   // Rock stacks rising from the floor
   const rockMats = [0x8a8170, 0x6e6a5c].map((c) => lit(new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })));
@@ -148,26 +143,18 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }, receiv
     kelps.push({ g, phase: rand() * 6 });
   }
 
-  // Jellyfish
+  // Jellyfish, swimming by pulses
   const jellyMat = new THREE.MeshStandardMaterial({
     color: 0xf4b8d4, emissive: new THREE.Color().setHex(0xd9709f, THREE.LinearSRGBColorSpace), emissiveIntensity: 0.35,
     transparent: true, opacity: 0.6, roughness: 0.3, side: THREE.DoubleSide, depthWrite: false,
   });
   const tentacleMat = new THREE.LineBasicMaterial({ color: 0xf6c9de, transparent: true, opacity: 0.45 });
   const domeGeo = new THREE.SphereGeometry(0.6, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  const jellies: { g: THREE.Group; y: number; phase: number }[] = [];
-  for (const [dx, y, dz, s] of [[-8, -11, -3, 1.0], [-5, -19, -5, 0.8], [-10, -26, -2, 1.2], [-4, -33, -6, 0.9], [-7, -40, -4, 1.0], [13, -16, -8, 0.9], [16, -30, -9, 1.1]]) {
-    const g = add(new THREE.Group());
-    g.add(new THREE.Mesh(domeGeo, jellyMat));
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2, pts: THREE.Vector3[] = [];
-      for (let k = 0; k <= 8; k++) pts.push(new THREE.Vector3(Math.cos(a) * 0.35 + Math.sin(k * 0.9 + i) * 0.08, -k * 0.28, Math.sin(a) * 0.35));
-      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), tentacleMat));
-    }
-    g.scale.setScalar(s);
-    g.position.set(LX + dx, y, LZ + dz);
-    jellies.push({ g, y, phase: rand() * 6 });
-  }
+  const jellies = ([[-8, -11, -3, 1.0], [-5, -19, -5, 0.8], [-10, -26, -2, 1.2], [-4, -33, -6, 0.9], [-7, -40, -4, 1.0], [13, -16, -8, 0.9], [16, -30, -9, 1.1]] as const).map(([dx, y, dz, s]) => {
+    const j = new Jellyfish(new THREE.Vector3(LX + dx, y, LZ + dz), s, domeGeo, jellyMat, tentacleMat, rand);
+    add(j.group);
+    return j;
+  });
 
   // The bottom: sand patch, glowing chest, starfish
   const sand = add(new THREE.Mesh(new THREE.CircleGeometry(16, 48), lit(new THREE.MeshStandardMaterial({ map: sandPatchTexture(rand), roughness: 1, transparent: true }))));
@@ -219,25 +206,16 @@ export function createSeaLife(rand: Rand, line: { x: number; z: number }, receiv
 
   return {
     objects,
-    shallow: shallow.map((s) => s.fish),
+    shallow: [shallowSchool.flock.group],
     rays,
     particles,
-    update(t) {
-      for (const s of shallow) {
-        const a = t * s.speed + s.phase;
-        s.fish.position.set(shallowCentre.x + Math.cos(a) * s.r, s.y + Math.sin(t * 0.9 + s.phase) * 0.12, shallowCentre.z + Math.sin(a) * s.r * 0.7);
-        s.fish.rotation.y = -a - Math.PI / 2;
-        s.fish.children[1].rotation.y = Math.sin(t * 8 + s.phase) * 0.35;
-      }
-      for (const s of swimmers) {
-        const span = 30, x = (((t * s.speed + s.off * 3) % span) + span) % span;
-        s.fish.position.set(s.dir > 0 ? LX - 8 + x : LX + 22 - x, s.y + Math.sin(t * 0.8 + s.phase) * 0.3, s.z);
-        s.fish.children[1].rotation.y = Math.sin(t * 7 + s.phase) * 0.35;
-      }
-      for (const j of jellies) {
-        j.g.position.y = j.y + Math.sin(t * 0.35 + j.phase) * 0.6;
-        j.g.scale.y = j.g.scale.x * (1 + Math.sin(t * 0.9 + j.phase) * 0.08);
-      }
+    setFishDensity(m) {
+      for (const s of [...schools, shallowSchool]) s.flock.setCount(Math.max(1, Math.round(s.base * m)));
+    },
+    update(t, dt, threat) {
+      for (const s of schools) s.flock.update(dt, t, threat);
+      shallowSchool.flock.update(dt, t, threat);
+      for (const j of jellies) j.update(dt, t);
       for (const k of kelps) {
         k.g.rotation.z = Math.sin(t * 0.6 + k.phase) * 0.08;
         k.g.rotation.x = Math.cos(t * 0.5 + k.phase) * 0.05;

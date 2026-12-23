@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { DepthMeter } from './components/DepthMeter';
+import { EnvironmentPanel } from './components/EnvironmentPanel';
 import { Intro } from './components/Intro';
 import { Ocean } from './components/Ocean';
 import { About } from './components/sections/About';
@@ -8,6 +9,7 @@ import { Contact } from './components/sections/Contact';
 import { Projects } from './components/sections/Projects';
 import { Skills } from './components/sections/Skills';
 import { portfolio } from './data';
+import { useEnvironment } from './lib/useEnvironment';
 import { useSectionStops, type StopDef } from './lib/useSectionStops';
 
 /** Depth meter stops, top to bottom. Ids match the section elements. */
@@ -24,11 +26,13 @@ export function App() {
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
   const onLineAnchor = useCallback((x: number, y: number) => setAnchor({ x, y }), []);
   const layout = useSectionStops(STOPS);
+  const { env, update, reset } = useEnvironment();
 
   return (
     <>
-      <Ocean onLineAnchor={onLineAnchor} />
+      <Ocean onLineAnchor={onLineAnchor} environment={env} />
       <DepthMeter layout={layout} />
+      <EnvironmentPanel env={env} onChange={update} onReset={reset} />
       <main>
         <section className="hero" id="home" aria-label="Introduction">
           <Intro profile={portfolio.profile} anchor={anchor} />

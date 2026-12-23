@@ -4,7 +4,9 @@ import { CAM_SURFACE_Y, diveCameraY, diveState, hookY, smoothstep01 } from '../l
 import { createBoat } from './boat';
 import { rng } from './rng';
 import { createSeaLife } from './sealife';
-import { createSky } from './sky';
+import { computeAtmosphere, type Atmosphere } from './environment/atmosphere';
+import { DEFAULT_ENVIRONMENT, type EnvironmentSettings } from './environment/settings';
+import { Sky } from './sky';
 import { Ocean } from './ocean';
 import { createTackle } from './tackle';
 
@@ -14,14 +16,6 @@ export interface SeaSceneOptions {
   reduceMotion?: boolean;
 }
 
-// Light levels are scaled by π: three.js uses physically based light units since r155.
-const SUN = 1.2 * Math.PI;
-const HEMI = 0.62 * Math.PI;
-const AIR_FOG = new THREE.Color(0xbfd9e2);
-// three.js r128 (which the look was tuned on) blended fog in after the sRGB conversion; current
-// three.js blends it before. Linearising the underwater fog colours once more keeps the same depth.
-const SHALLOW = new THREE.Color(0x2f8ea8).convertSRGBToLinear();
-const DEEP = new THREE.Color(0x0b2c40).convertSRGBToLinear();
 /** Camera pitch that puts the horizon one third of the way down the screen (fov 70). */
 const PITCH = Math.atan(Math.tan((35 * Math.PI) / 180) / 3);
 
@@ -52,7 +46,8 @@ export class SeaScene {
   private waterBody: THREE.Mesh;
   private refraction: THREE.WebGLRenderTarget;
   private bufferSize = new THREE.Vector2();
-  private aboveOnly: THREE.Object3D[];
+  private sky: Sky;
+  private atm: Atmosphere;
   private boat: ReturnType<typeof createBoat>;
   private tackle: ReturnType<typeof createTackle>;
   private ocean: Ocean;
@@ -70,8 +65,9 @@ export class SeaScene {
     const rand = rng(7);
     const scene = this.scene;
 
-    this.hemi = new THREE.HemisphereLight(0xffe4c6, 0xc98a52, HEMI);
-    this.sun = new THREE.DirectionalLight(0xfff0d8, SUN);
+    this.atm = computeAtmosphere(DEFAULT_ENVIRONMENT.timeOfDay);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1);
     this.sun.position.set(7, 22, 9);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -87,8 +83,8 @@ export class SeaScene {
     this.ocean = new Ocean(renderer);
     scene.add(this.ocean.surface.mesh);
 
-    this.aboveOnly = createSky();
-    scene.add(...this.aboveOnly);
+    this.sky = new Sky();
+    scene.add(...this.sky.objects);
 
     this.tackle = createTackle();
     scene.add(...this.tackle.objects);
@@ -96,7 +92,7 @@ export class SeaScene {
     this.life = createSeaLife(rand, this.line, (m) => this.ocean.receiveCaustics(m));
     scene.add(...this.life.objects, ...this.life.shallow, ...this.life.rays, this.life.particles);
 
-    this.fog = new THREE.Fog(AIR_FOG.clone(), 45, 220);
+    this.fog = new THREE.Fog(this.atm.fog.clone(), 45, 220);
     scene.fog = this.fog;
     this.backdrop = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, depthWrite: false }));
     this.backdrop.renderOrder = -2;
@@ -108,17 +104,36 @@ export class SeaScene {
     const floorGeo = new THREE.CircleGeometry(1400, 48);
     floorGeo.rotateX(-Math.PI / 2);
     floorGeo.translate(0, -70, 0);
-    this.waterBody = new THREE.Mesh(mergeGeometries([bodyGeo, floorGeo]), new THREE.MeshBasicMaterial({ color: SHALLOW.clone(), side: THREE.DoubleSide, fog: false }));
+    this.waterBody = new THREE.Mesh(mergeGeometries([bodyGeo, floorGeo]), new THREE.MeshBasicMaterial({ color: this.atm.shallow.clone(), side: THREE.DoubleSide, fog: false }));
     this.waterBody.renderOrder = -1;
     scene.add(this.waterBody);
 
     // what lies under the surface, rendered without the water each frame for refraction
     this.refraction = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
 
+    this.setEnvironment(DEFAULT_ENVIRONMENT);
+
     this.resize = this.resize.bind(this);
     this.frame = this.frame.bind(this);
     window.addEventListener('resize', this.resize);
     this.resize();
+  }
+
+  /** Apply time of day, wind and fish density. Cheap to call; the wave spectrum rebuild is rate-limited. */
+  setEnvironment(env: EnvironmentSettings): void {
+    const a = (this.atm = computeAtmosphere(env.timeOfDay));
+    this.sky.apply(a);
+    this.sky.setWind(env.windSpeed, THREE.MathUtils.degToRad(env.windDirection));
+    this.ocean.setAtmosphere(a);
+    this.ocean.setWind(env.windSpeed, env.windDirection);
+    this.life.setFishDensity(env.fishDensity);
+    this.sun.color.copy(a.keyColor);
+    this.hemi.color.copy(a.hemiSky);
+    this.hemi.groundColor.copy(a.hemiGround);
+    // key light from the sun's side but toward the viewer, so the boat stays lit while the glitter
+    // path of the real sun direction stays out in front
+    const d = a.lightDir;
+    this.sun.position.set(d.x * 25, Math.max(d.y, 0.25) * 30, 6 + Math.abs(d.z) * 6);
   }
 
   start(): void {
@@ -208,37 +223,39 @@ export class SeaScene {
     this.ocean.update(t, dt, this.camera,
       { x: b.position.x, z: b.position.z, y: b.position.y, yaw: b.rotation.y, pitch: b.rotation.z, roll: b.rotation.x },
       { x: tip.x, z: tip.z, y: this.tackle.bobberY() }, underwater);
-    this.life.update(t);
+    this.life.update(t, dt, this.tackle.hookPosition());
 
-    for (const o of this.aboveOnly) o.visible = !underwater;
+    this.sky.update(dt);
+    this.sky.setVisible(!underwater);
     for (const o of this.life.objects) o.visible = underwater;
     this.backdrop.visible = underwater;
     // the water volume only fills views below the surface from above; underwater the fog does that
     this.waterBody.visible = !underwater;
     this.life.particles.visible = underwater;
 
+    const a = this.atm;
     const waterColour = (this.waterBody.material as THREE.MeshBasicMaterial).color;
     if (underwater) {
       const dk = Math.min(1, dive * 1.1);
-      waterColour.copy(SHALLOW).lerp(DEEP, dk);
-      this.fog.color.copy(SHALLOW).lerp(DEEP, dk);
+      waterColour.copy(a.shallow).lerp(a.deep, dk);
+      this.fog.color.copy(waterColour);
       this.fog.near = 1.5;
       this.fog.far = 42 - 20 * dk;
-      this.clear.copy(SHALLOW).lerp(DEEP, dk);
+      this.clear.copy(waterColour);
       this.renderer.setClearColor(this.clear);
-      this.sun.intensity = SUN * (1 - 0.7 * dk);
-      this.hemi.intensity = HEMI * (1 - 0.45 * dk);
+      this.sun.intensity = a.keyIntensity * (1 - 0.7 * dk);
+      this.hemi.intensity = a.hemiIntensity * (1 - 0.45 * dk);
     } else {
-      waterColour.copy(SHALLOW);
-      this.fog.color.copy(AIR_FOG);
+      waterColour.copy(a.shallow);
+      this.fog.color.copy(a.fog);
       this.fog.near = 45;
       this.fog.far = 220;
-      this.sun.intensity = SUN;
-      this.hemi.intensity = HEMI;
+      this.sun.intensity = a.keyIntensity;
+      this.hemi.intensity = a.hemiIntensity;
     }
     for (const r of this.life.rays) {
       const mat = r.material as THREE.MeshBasicMaterial;
-      mat.opacity = underwater ? r.userData.base * (0.65 + 0.35 * Math.sin(t * 0.5 + r.userData.phase)) * Math.max(0, 1 - dive * 1.7) : 0;
+      mat.opacity = underwater ? r.userData.base * (0.65 + 0.35 * Math.sin(t * 0.5 + r.userData.phase)) * Math.max(0, 1 - dive * 1.7) * a.underwaterLight : 0;
     }
 
     if (!underwater) {

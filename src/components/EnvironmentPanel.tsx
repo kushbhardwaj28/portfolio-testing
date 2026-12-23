@@ -1,0 +1,107 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { beaufort, compass, formatTime, LIMITS, type EnvironmentSettings } from '../scene/environment/settings';
+
+interface Props {
+  env: EnvironmentSettings;
+  onChange: (patch: Partial<EnvironmentSettings>) => void;
+  onReset: () => void;
+}
+
+const SunIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <circle cx="12" cy="12" r="4.2" />
+    <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+  </svg>
+);
+
+function Slider(props: {
+  label: string; value: number; min: number; max: number; step: number; display: string;
+  onChange: (v: number) => void; className?: string;
+}) {
+  const id = useId();
+  return (
+    <div className="env-row">
+      <div className="env-row-head">
+        <label htmlFor={id}>{props.label}</label>
+        <output htmlFor={id}>{props.display}</output>
+      </div>
+      <input
+        id={id}
+        className={props.className}
+        type="range"
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        value={props.value}
+        aria-valuetext={props.display}
+        onChange={(e) => props.onChange(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
+/**
+ * Live controls for the world: time of day, wind (which shapes the waves) and how many fish swim.
+ * Collapsed to a small round button in the corner until opened.
+ */
+export function EnvironmentPanel({ env, onChange, onReset }: Props) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); buttonRef.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  return (
+    <div className="env">
+      {open && (
+        <section id={panelId} className="env-panel" aria-label="Scene controls">
+          <div className="env-title">Conditions</div>
+          <Slider
+            label="Time of day" className="env-time"
+            value={env.timeOfDay} min={LIMITS.timeOfDay[0]} max={LIMITS.timeOfDay[1]} step={0.25}
+            display={formatTime(env.timeOfDay)}
+            onChange={(v) => onChange({ timeOfDay: v })}
+          />
+          <Slider
+            label="Wind speed"
+            value={env.windSpeed} min={LIMITS.windSpeed[0]} max={LIMITS.windSpeed[1]} step={0.5}
+            display={`${env.windSpeed.toFixed(1)} m/s · ${beaufort(env.windSpeed)}`}
+            onChange={(v) => onChange({ windSpeed: v })}
+          />
+          <Slider
+            label="Wind direction"
+            value={env.windDirection} min={LIMITS.windDirection[0]} max={LIMITS.windDirection[1]} step={5}
+            display={`toward ${compass(env.windDirection)}`}
+            onChange={(v) => onChange({ windDirection: v })}
+          />
+          <Slider
+            label="Fish"
+            value={env.fishDensity} min={LIMITS.fishDensity[0]} max={LIMITS.fishDensity[1]} step={0.25}
+            display={`${env.fishDensity.toFixed(2).replace(/\.?0+$/, '')}×`}
+            onChange={(v) => onChange({ fishDensity: v })}
+          />
+          <button type="button" className="env-reset" onClick={onReset}>Reset</button>
+        </section>
+      )}
+      <button
+        ref={buttonRef}
+        type="button"
+        className="env-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={open ? 'Hide scene controls' : 'Show scene controls'}
+        title="Scene controls"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <SunIcon />
+      </button>
+    </div>
+  );
+}

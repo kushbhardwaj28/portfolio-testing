@@ -109,7 +109,8 @@ uniform float uNear;
 uniform float uFar;
 uniform vec3 uAbsorb;     // per-channel absorption per metre of water
 uniform vec3 uBoat; // x, z, yaw
-uniform vec3 uSun;  // direction toward the sun
+uniform vec3 uSun;  // direction toward the sun (or moon)
+uniform vec3 uGlint; // colour of its reflection
 uniform vec3 deepc; uniform vec3 sss; uniform vec3 hor; uniform vec3 mid; uniform vec3 top;
 uniform vec3 below; uniform vec3 belowDeep;
 varying vec3 vW;
@@ -208,7 +209,7 @@ void main() {
     col += sss * sssAmt;
 
     float sp = max(dot(r, uSun), 0.0);
-    col += vec3(1.0, 0.95, 0.85) * (pow(sp, 900.0) * 1.2 + pow(sp, 90.0) * 0.05) * (1.0 - smoothstep(40.0, 260.0, dist));
+    col += uGlint * (pow(sp, 900.0) * 1.2 + pow(sp, 90.0) * 0.05) * (1.0 - smoothstep(40.0, 260.0, dist));
     col = mix(col, mix(mix(hor, mid, 0.5), deepc, 0.25), smoothstep(150.0, 1300.0, dist) * 0.55);
     col = mix(col, foamCol, foam);
     gl_FragColor = vec4(col, 1.0);
@@ -220,7 +221,7 @@ void main() {
     float cosI = clamp(dot(-I, nd), 0.0, 1.0);
     float R0 = 0.02;
     float Fr = dot(T, T) < 1e-4 ? 1.0 : R0 + (1.0 - R0) * pow(1.0 - cosI, 5.0);
-    vec3 window = skyColour(T.y) * 1.15 + vec3(1.0, 0.95, 0.8) * pow(max(dot(normalize(T), uSun), 0.0), 400.0) * 0.25;
+    vec3 window = skyColour(T.y) * 1.15 + uGlint * pow(max(dot(normalize(T), uSun), 0.0), 400.0) * 0.25;
     vec3 col = mix(window * below, belowDeep, clamp(Fr, 0.0, 1.0));
     col = mix(col, foamCol, foam * 0.8);
     gl_FragColor = vec4(col, min(1.0, exp(-dist / 16.0) * 0.9 + foam * 0.5 * exp(-dist / 40.0)));
@@ -274,6 +275,7 @@ export class OceanSurface {
         uInterCenter: { value: new THREE.Vector2() },
         uInterSize: { value: 1 },
         uSun: { value: opts.sun },
+        uGlint: { value: new THREE.Color(0xfff2d9) },
         deepc: { value: new THREE.Color(0x15536f) },
         sss: { value: new THREE.Color(0x3cc7b8) },
         hor: { value: new THREE.Color(HORIZON) },
@@ -288,6 +290,17 @@ export class OceanSurface {
     this.mesh = new THREE.Mesh(gradedGrid(320, 1600, 0.22), this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
+  }
+
+  /** Recolour the water for the time of day. */
+  setColors(c: { deep: THREE.Color; glow: THREE.Color; horizon: THREE.Color; skyMid: THREE.Color; skyTop: THREE.Color; glint: THREE.Color }): void {
+    const u = this.material.uniforms;
+    u.deepc.value.copy(c.deep);
+    u.sss.value.copy(c.glow);
+    u.hor.value.copy(c.horizon);
+    u.mid.value.copy(c.skyMid);
+    u.top.value.copy(c.skyTop);
+    u.uGlint.value.copy(c.glint);
   }
 
   /** Scene colour and depth rendered without the water, for refraction (null disables it). */
