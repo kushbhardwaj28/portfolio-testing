@@ -1,0 +1,239 @@
+{
+  "profile": {
+    "name": "Kush Bhardwaj",
+    "greeting": "Hi, I'm",
+    "summary": "Full-stack engineer with 8 years of shipping backend and frontend systems, from real-time C media daemons to configurable UI engines. Currently Lead SDE at Barco.",
+    "cue": "Scroll to follow the line down"
+  },
+  "about": {
+    "label": "About",
+    "title": "I build systems that hold up under real load.",
+    "paragraphs": [
+      {
+        "lead": "Full-stack engineer with 8 years in the game.",
+        "text": "I build backend services in Node.js and Java, tuned for scalability, reliability and security, and bring the same care to the frontend."
+      },
+      {
+        "text": "Lately I've been deep in a Linux C daemon that orchestrates real-time media across multi-display walls, wiring PipeWire audio routing over D-Bus and WebSocket JSON-RPC. Before that: modular monorepos, configurable layout and rule engines, and a GraphQL-to-everything transpiler."
+      },
+      {
+        "text": "I take pride in problem-solving and shipping, and I've been recognized with a Champion Award for project contribution."
+      }
+    ],
+    "facts": [
+      {
+        "label": "Based in",
+        "value": "India"
+      },
+      {
+        "label": "Currently",
+        "value": "Barco, Lead SDE"
+      },
+      {
+        "label": "Education",
+        "value": "B.Tech, NIT Agartala"
+      },
+      {
+        "label": "Recognition",
+        "value": "Champion Award"
+      }
+    ]
+  },
+  "career": {
+    "label": "Career",
+    "title": "Four teams, eight years.",
+    "jobs": [
+      {
+        "title": "Lead Software Development Engineer",
+        "company": "Barco",
+        "location": "Noida",
+        "start": "2026-02",
+        "end": null,
+        "accent": "#f08a5d",
+        "summary": "Linux C systems daemon orchestrating real-time media across multi-display walls; manages 10+ media process types over D-Bus and WebSocket JSON-RPC. Integrated PipeWire/WirePlumber for per-source audio routing. Cut PR-check runtime by 60%.",
+        "tags": [
+          "C",
+          "D-Bus",
+          "PipeWire",
+          "WebSocket"
+        ]
+      },
+      {
+        "title": "Senior Software Engineer",
+        "company": "Tractable",
+        "location": "Noida",
+        "start": "2025-07",
+        "end": "2026-02",
+        "accent": "#f4c25b",
+        "summary": "Led a team of 5 migrating a multi-repo codebase into a modular monorepo. Built a configurable layout system (+50% dev speed) and a Storybook component library (+60% productivity), plus a strategy rule engine.",
+        "tags": [
+          "Monorepo",
+          "React",
+          "Storybook",
+          "Rule engine"
+        ]
+      },
+      {
+        "title": "R&D Engineer",
+        "company": "Medidata (Dassault Systèmes)",
+        "location": "Pune",
+        "start": "2020-07",
+        "end": "2025-07",
+        "accent": "#5fc3c9",
+        "summary": "Stream lead for a team of 5 building patient- and CTO-facing clinical-trial UIs. Built a transpiler that generates TypeScript interfaces, Avro/SQL schemas and CRUD APIs from GraphQL (+80% dev speed). Two consecutive promotions and the India Champion Award.",
+        "tags": [
+          "GraphQL",
+          "TypeScript",
+          "Avro",
+          "SQL"
+        ]
+      },
+      {
+        "title": "Full-Stack Software Developer",
+        "company": "Buildsys",
+        "location": "New Delhi",
+        "start": "2018-07",
+        "end": "2020-06",
+        "accent": "#7cc49a",
+        "summary": "Cloud construction-lifecycle platform for meetings, files, drawings, RFIs and tasks on ASP.NET. Built the full Flutter mobile architecture with a local DB, DTO-to-Dart codegen scripts, and shared PDF/invite generation in C#.",
+        "tags": [
+          "ASP.NET",
+          "Flutter",
+          "C#",
+          "Dart"
+        ]
+      }
+    ]
+  },
+  "skills": {
+    "label": "Skills",
+    "title": "What I reach for.",
+    "levels": [
+      {
+        "name": "JavaScript / TypeScript",
+        "level": "Expert",
+        "value": 100
+      },
+      {
+        "name": "Node.js",
+        "level": "Expert",
+        "value": 100
+      },
+      {
+        "name": "Java",
+        "level": "Expert",
+        "value": 100
+      },
+      {
+        "name": "SQL / GraphQL",
+        "level": "Advanced",
+        "value": 82
+      },
+      {
+        "name": "Python",
+        "level": "Advanced",
+        "value": 78
+      },
+      {
+        "name": "C / C++",
+        "level": "Advanced",
+        "value": 78
+      }
+    ],
+    "tags": [
+      "React",
+      "Flutter",
+      "Spring Boot",
+      "GraphQL",
+      "REST",
+      "Kubernetes",
+      "Docker",
+      "AWS",
+      "Microservices",
+      "CI/CD",
+      "JPA",
+      "Orchestration",
+      "Algorithms",
+      "Data structures",
+      "Video encoding"
+    ]
+  },
+  "projects": {
+    "label": "Projects",
+    "title": "Things I've built.",
+    "items": [
+      {
+        "name": "Stepwise",
+        "where": "DSA Visualization",
+        "featured": true,
+        "summary": "A web app to visualize different data structures and algorithms, step by step.",
+        "tags": [
+          "React",
+          "Docker",
+          "DSA"
+        ],
+        "link": "https://algos.kushbhardwaj.me/"
+      },
+      {
+        "name": "Media Orchestration Daemon",
+        "where": "Barco",
+        "summary": "Linux C daemon managing the full lifecycle of 10+ media process types across multi-display walls via D-Bus and WebSocket JSON-RPC.",
+        "tags": [
+          "C",
+          "D-Bus",
+          "PipeWire"
+        ]
+      },
+      {
+        "name": "GraphQL Transpiler",
+        "where": "Medidata",
+        "summary": "Generates TypeScript interfaces, Avro and SQL schemas and CRUD APIs straight from a GraphQL schema, for 80% faster development.",
+        "tags": [
+          "TypeScript",
+          "GraphQL",
+          "Codegen"
+        ]
+      },
+      {
+        "name": "Configurable Layout Engine",
+        "where": "Tractable",
+        "summary": "A config-driven UI layout system and Storybook component library: 50% faster development, 60% higher team productivity.",
+        "tags": [
+          "React",
+          "Storybook",
+          "Monorepo"
+        ]
+      },
+      {
+        "name": "Construction Lifecycle Platform",
+        "where": "Buildsys",
+        "summary": "Cloud platform for meetings, files, drawings, RFIs and tasks, with a full Flutter mobile architecture, local DB and DTO-to-Dart codegen.",
+        "tags": [
+          "ASP.NET",
+          "Flutter",
+          "C#"
+        ]
+      }
+    ]
+  },
+  "contact": {
+    "label": "Contact",
+    "title": "Looks like you caught something.",
+    "blurb": "I'm open to the next role. Email is the quickest way to reach me.",
+    "email": "bhardwaj.kush96@gmail.com",
+    "links": [
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/in/kush-bhardwaj28"
+      },
+      {
+        "label": "GitHub",
+        "url": "https://github.com/kushbhardwaj28"
+      },
+      {
+        "label": "Résumé",
+        "url": "KushBhardwajResume.pdf"
+      }
+    ]
+  }
+}
