@@ -8,6 +8,13 @@ export function Career({ data }: { data: Portfolio['career'] }) {
   const total = months.reduce((a, b) => a + b, 0);
   return (
     <Panel id="career" label={data.label} title={data.title} tall>
+      <div className="tenure" title={durationLabel(total)}>
+        {months.map((month, i) => (
+            <div key={`${data.jobs[i].company}-${data.jobs[i].start}`} style={{ '--acc': data.jobs[i].accent, width: `${(month / total) * 100}%`} as CSSProperties}>
+                <i />
+            </div>
+        ))}
+      </div>
       <div className="jobs">
         {data.jobs.map((job, i) => (
           <article key={`${job.company}-${job.start}`} className="job" style={{ '--acc': job.accent } as CSSProperties}>
@@ -17,9 +24,6 @@ export function Career({ data }: { data: Portfolio['career'] }) {
             </div>
             <h3>{job.title}</h3>
             <div className="co">{job.company}</div>
-            <div className="tenure" title={`${durationLabel(months[i])} of ${durationLabel(total)}`}>
-              <i style={{ width: `${(months[i] / total) * 100}%` }} />
-            </div>
             <p>{job.summary}</p>
             <Tags items={job.tags} />
           </article>
